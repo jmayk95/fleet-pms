@@ -337,6 +337,7 @@ async function sheetsPost(action, payload) {
   }
   const token = localStorage.getItem(SESSION_TOKEN_KEY) || '';
   showProgress();
+  try {
     const res = await fetchWithRetry(SHEETS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -354,7 +355,7 @@ async function sheetsPost(action, payload) {
     throw err;
   } finally { hideProgress(); }
 }
-let refreshDebounceTimer = null;
+
 let refreshDebounceTimer = null;
 async function sheetsMutate(action, payload) {
   if (action === null || action === undefined || action === '' || action === 'null' || action === 'undefined') {
