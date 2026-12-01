@@ -84,6 +84,7 @@ async function fetchAndCacheHolidays(year) {
     console.warn('[Fleetline] fetchAndCacheHolidays invalid year:', year);
     return;
   }
+  if (!localStorage.getItem('fleetline-session-token-v1')) return; 
   if (holidayFetchState.get(year) === 'loading') return;
   if (holidayFetchState.get(year) === 'done') return;
   holidayFetchState.set(year, 'loading');
