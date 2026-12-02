@@ -1058,6 +1058,12 @@ function applyRoleGating() {
 async function bootAfterLogin() {
   try {
     await refreshAccessAccountsFromSheets();
+    vehicles = await loadVehiclesFromSheets();
+    await loadHistory();
+    await loadServiceLog();
+    loadPartsList();
+    render();
+    fetchAndCacheHolidays(currentCalDate.getFullYear());
   } catch (err) {
     console.error('[Fleetline] bootAfterLogin failed:', err);
   }
