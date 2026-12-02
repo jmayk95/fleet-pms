@@ -2475,37 +2475,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     loadVehiclesFromSheets: (opts) => loadVehiclesFromSheets(opts),
     loadHistory: () => loadHistory(),
     renderAll: () => render(),
-    getActiveView: () => activeView,
-    getCurrentUser: () => currentUser
+    getActiveView: () => activeView
   });
 
-  accessAccounts = loadAccessAccounts();
-  recentActivity = loadRecentActivity();
-  currentUser = loadUser();
-  loadPartsList();
-  applyPrefs();
+  // ---- UI wiring is done. Now decide: load data only if a session exists ----
   initLogin();
-
-  try {
-    vehicles = await loadVehiclesFromSheets();
-    await loadHistory();
-    await loadServiceLog();
-  } catch (err) { console.error("Initialization data load failed", err); }
-
-  restoreChecklistState();
   initChecklistControls();
-  document.querySelector('#data-error-retry')?.addEventListener('click', retryFleetLoad);
-  const bootLoader = document.querySelector('#boot-loader');
-  if (typeof initCalendar === 'function') initCalendar();
+  restoreChecklistState();
+  applyPrefs();
+  renderDate();
 
-  if (currentUser) {
+  const existingToken = localStorage.getItem(SESSION_TOKEN_KEY);
+  const existingUser  = loadUser();
+
+  if (existingToken && existingUser) {
+    currentUser = existingUser;
+    saveUser(existingUser);
     showApp();
-    document.querySelector('#add-vehicle').hidden = true;
-    if (bootLoader) bootLoader.classList.add('hidden');
+    await bootAfterLogin();
   } else {
-    const loginGate = document.querySelector('#login-gate');
-    if (loginGate) loginGate.classList.remove('hidden');
-    setTimeout(() => { if (bootLoader) bootLoader.classList.add('hidden'); }, 100);
+    document.querySelector('#login-gate').classList.remove('hidden');
+    document.querySelector('#app-shell').classList.remove('visible');
   }
 });
 
