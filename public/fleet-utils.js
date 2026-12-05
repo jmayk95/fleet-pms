@@ -1,3 +1,11 @@
+import { getServiceStatus } from './fleet-data.js';
+
+const vehicleImageUrls = import.meta.glob('./images/*.webp', {
+  eager: true,
+  query: '?url',
+  import: 'default'
+});
+
 /* ============================================================
    FLEETLINE · fleet-utils.js
    Shared constants + pure helpers used by every view, the
@@ -130,27 +138,15 @@
 
   /* ---------- Service status ---------- */
   function isComplete(v) {
-    return v.nextMilestone === 'All Complete' || safeNum(v.threshold) === 0;
+    return getServiceStatus(v, (window.FleetlinePrefs && window.FleetlinePrefs.serviceLogic) || 'both').complete;
   }
 
   function isOverdue(v) {
-    if (isComplete(v)) return false;
-    const days = daysUntil(v.dueDate);
-    const km = safeNum(v.threshold) - safeNum(v.odometer);
-    const logic = (window.FleetlinePrefs && window.FleetlinePrefs.serviceLogic) || 'both';
-    if (logic === 'days') return days < 0;
-    if (logic === 'km') return km < 0;
-    return days < 0 || km < 0;
+    return getServiceStatus(v, (window.FleetlinePrefs && window.FleetlinePrefs.serviceLogic) || 'both').overdue;
   }
 
   function isDueSoon(v) {
-    if (isComplete(v) || isOverdue(v)) return false;
-    const days = daysUntil(v.dueDate);
-    const km = safeNum(v.threshold) - safeNum(v.odometer);
-    const logic = (window.FleetlinePrefs && window.FleetlinePrefs.serviceLogic) || 'both';
-    if (logic === 'days') return days >= 0 && days <= PMS_NEAR_DUE_DAYS;
-    if (logic === 'km') return km >= 0 && km <= PMS_NEAR_DUE_KM;
-    return (days >= 0 && days <= PMS_NEAR_DUE_DAYS) || (km >= 0 && km <= PMS_NEAR_DUE_KM);
+    return getServiceStatus(v, (window.FleetlinePrefs && window.FleetlinePrefs.serviceLogic) || 'both').dueSoon;
   }
 
   function vehiclePmStatus(v) {
@@ -161,11 +157,11 @@
   }
 
   function getServiceBucket(v) {
-    if (isComplete(v)) return 'complete';
-    if (isOverdue(v)) return 'overdue';
-    const days = daysUntil(v.dueDate);
-    if (days >= 0 && days <= PMS_NEAR_DUE_DAYS) return 'due-soon';
-    return 'on-track';
+    return getServiceStatus(v, (window.FleetlinePrefs && window.FleetlinePrefs.serviceLogic) || 'both').bucket;
+  }
+
+  function getDerivedServiceStatus(v) {
+    return getServiceStatus(v, (window.FleetlinePrefs && window.FleetlinePrefs.serviceLogic) || 'both');
   }
 
   /* ---------- Strings ---------- */
@@ -186,7 +182,8 @@ function getVehicleImage(model, color, isProfile = false) {
   const m = String(imageModel).toLowerCase().trim().replace(/\s+/g, '-');
   const c = String(color).toLowerCase().trim().replace(/\s+/g, '-');
 
-  return `images/${m}-${c}${isProfile ? '-profile' : ''}.png`;
+  const imagePath = `./images/${m}-${c}${isProfile ? '-profile' : ''}.webp`;
+  return vehicleImageUrls[imagePath] || imagePath.slice(2);
 }
 
   function vehicleThumbHtml(v, { profile = false, imgClass = 'vehicle-avatar-img', imgStyle = '' } = {}) {
@@ -222,6 +219,7 @@ function getVehicleImage(model, color, isProfile = false) {
     isDueSoon,
     vehiclePmStatus,
     getServiceBucket,
+    getDerivedServiceStatus,
     escapeHtml,
     getVehicleImage,
     vehicleThumbHtml

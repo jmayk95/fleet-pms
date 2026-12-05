@@ -3,7 +3,26 @@
    ============================================================ */
 (function () {
   let ctx = null;
-  let charts = {};
+  const charts = {};
+  let chartLibrary;
+
+  function getChartConstructor() {
+    if (!chartLibrary) chartLibrary = import('chart.js/auto').then(module => module.default);
+    return chartLibrary;
+  }
+
+  function updateChart(key, canvas, config) {
+    getChartConstructor().then(Chart => {
+      if (!canvas.isConnected) return;
+      if (charts[key]) {
+        charts[key].data = config.data;
+        charts[key].options = config.options;
+        charts[key].update('none');
+      } else {
+        charts[key] = new Chart(canvas, config);
+      }
+    }).catch(error => console.error('[Fleetline] Could not render chart:', error));
+  }
 
   function init(options) {
     ctx = options || {};
@@ -12,33 +31,8 @@
   /* ---------- Aggregation helpers ---------- */
 
   function bucketOf(v) {
-    const prefs = window.FleetlinePrefs || {};
-    const logic = prefs.serviceLogic || 'both';
-    const threshold = Number(v.threshold) || 0;
-    const odo = Number(v.odometer) || 0;
-    const next = String(v.nextMilestone || '').trim();
     if (v.fleetStatus === 'Retired') return 'retired';
-    if (next.toLowerCase() === 'all complete' || threshold === 0) return 'complete';
-
-    const km = threshold - odo;
-    let days = null;
-    if (v.dueDate) {
-      const m = String(v.dueDate).match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (m) {
-        const due = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-        const today = new Date(); today.setHours(0, 0, 0, 0);
-        days = Math.round((due - today) / 86400000);
-      }
-    }
-    const overdueFlag = (logic === 'days') ? (days !== null && days < 0)
-                      : (logic === 'km')   ? (km < 0)
-                      : ((days !== null && days < 0) || km < 0);
-    if (overdueFlag) return 'overdue';
-    const soonFlag = (logic === 'days') ? (days !== null && days >= 0 && days <= 15)
-                    : (logic === 'km')   ? (km >= 0 && km <= 200)
-                    : ((days !== null && days >= 0 && days <= 15) || (km >= 0 && km <= 200));
-    if (soonFlag) return 'due-soon';
-    return 'on-track';
+    return window.FleetUtils.getDerivedServiceStatus(v).overviewBucket;
   }
 
   function fleetHealthScore(vehicles) {
@@ -149,8 +143,7 @@
     if (!canvas) return;
     if (!values || values.length < 2) { canvas.style.display = 'none'; return; }
     canvas.style.display = 'block';
-    try { charts[canvasId]?.destroy(); } catch (e) {}
-    charts[canvasId] = new Chart(canvas, {
+    updateChart(canvasId, canvas, {
       type: 'line',
       data: {
         labels: values.map((_, i) => i),
@@ -182,15 +175,13 @@
 
     const canvas = document.getElementById('service-status-chart');
     if (!canvas) return;
-    try { charts.statusMix?.destroy(); } catch (e) {}
-
     const total = counts.complete + counts['on-track'] + counts['due-soon'] + counts.overdue;
     const centerVal = document.getElementById('pie-center-value');
     const centerCap = document.getElementById('pie-center-caption');
     if (centerVal) centerVal.textContent = formatNum(total);
     if (centerCap) centerCap.textContent = 'vehicles';
 
-    charts.statusMix = new Chart(canvas, {
+    updateChart('statusMix', canvas, {
       type: 'doughnut',
       data: {
         labels: ['Complete', 'On Track', 'Due Soon', 'Overdue'],
@@ -224,7 +215,6 @@
 
     if (!attention.length) {
       list.innerHTML = '<li class="attention-empty"><i data-lucide="check-circle-2"></i> No overdue vehicles — nice work!</li>';
-      if (window.lucide) window.lucide.createIcons();
       return;
     }
 
@@ -259,7 +249,6 @@
       </button></li>`;
     }).join('');
 
-    if (window.lucide) window.lucide.createIcons();
     list.querySelectorAll('.attention-row').forEach(btn => {
       btn.addEventListener('click', () => {
         const v = vehicles.find(x => x.id === btn.dataset.vehicleId);
@@ -279,7 +268,6 @@
 
     if (!recent.length) {
       list.innerHTML = '<li class="attention-empty"><i data-lucide="inbox"></i> No services logged yet.</li>';
-      if (window.lucide) window.lucide.createIcons();
       return;
     }
 
@@ -300,7 +288,6 @@
         <span class="activity-when">${ago}</span>
       </li>`;
     }).join('');
-    if (window.lucide) window.lucide.createIcons();
   }
 
   function timeAgo(d) {
@@ -316,18 +303,22 @@
   function renderTrendChart(history) {
     const canvas = document.getElementById('fleet-trend-chart');
     if (!canvas) return;
-    try { charts.trend?.destroy(); } catch (e) {}
+    const empty = canvas.parentElement.querySelector('.chart-empty');
 
     const sorted = (Array.isArray(history) ? history : [])
       .slice().sort((a, b) => String(a.date).localeCompare(String(b.date)))
       .slice(-30);
 
     if (sorted.length < 2) {
-      canvas.parentElement.innerHTML = '<div class="chart-empty">Not enough history yet — check back in a few days.</div>';
+      canvas.hidden = true;
+      if (empty) empty.hidden = false;
+      else canvas.insertAdjacentHTML('afterend', '<div class="chart-empty">Not enough history yet — check back in a few days.</div>');
       return;
     }
+    canvas.hidden = false;
+    if (empty) empty.hidden = true;
 
-    charts.trend = new Chart(canvas, {
+    updateChart('trend', canvas, {
       type: 'line',
       data: {
         labels: sorted.map(h => String(h.date).slice(5)),
@@ -383,7 +374,6 @@
     renderRecentActivity(serviceLog);
     renderTrendChart(history);
 
-    if (window.lucide) window.lucide.createIcons();
   }
 
   window.OverviewView = { init, render };

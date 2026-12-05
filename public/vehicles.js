@@ -1,3 +1,6 @@
+import { filterVehicleRecords, sortVehicleRecords } from './fleet-data.js';
+import { loadPdfLibraries } from './export-libs.js';
+
 /* ============================================================
    FLEETLINE · vehicles.js
    Vehicle table render, search, filters, sort, bulk selection +
@@ -12,7 +15,7 @@
     getVehicles: () => [],
     getFilteredVehicles: () => [],
     setFilteredVehicles: () => {},
-    getServiceLog: () => [],
+    getServiceLogForVehicle: () => [],
     getVehiclePmStatus: () => '',
     openDrawer: () => {},
     confirm: () => Promise.resolve(false),
@@ -35,6 +38,8 @@
   let advancedFilters = { model: '', customer: '', depot: '', fleetStatus: '', pmStatus: '' };
   let selectedVehicleIds = new Set();
   let searchDebounceTimer = null;
+  const PAGE_SIZE = 50;
+  let currentPage = 0;
 
   function U() { return window.FleetUtils; }
 
@@ -59,10 +64,8 @@ function vehicleRow(v) {
   const remaining = safeNum(v.threshold) - safeNum(v.odometer);
   const nextService = SERVICE_SCHEDULE().find(s => s.milestone === v.nextMilestone);
   const lastServiceInfo = SERVICE_SCHEDULE().find(s => s.milestone === v.lastService);
-  const serviceLog = deps.getServiceLog() || [];
-
   const lastServiceEntry = v.lastService
-    ? serviceLog.find(log => log.vehicleId === v.id && log.milestone === v.lastService)
+    ? deps.getServiceLogForVehicle(v.id, v.vin, v.plate).find(log => log.milestone === v.lastService)
     : null;
 
   const statusClass = v.fleetStatus === 'Retired' ? 'status-retired'
@@ -134,16 +137,7 @@ function vehicleRow(v) {
   /* ---------- SORT ---------- */
   function applySort(list) {
     const sortState = deps.getSortState();
-    if (!sortState.key) return list;
-    const dir = sortState.dir === 'asc' ? 1 : -1;
-    return [...list].sort((a, b) => {
-      let va = a[sortState.key], vb = b[sortState.key];
-      if (typeof va === 'string') va = va.toLowerCase();
-      if (typeof vb === 'string') vb = vb.toLowerCase();
-      if (va < vb) return -1 * dir;
-      if (va > vb) return 1 * dir;
-      return 0;
-    });
+    return sortVehicleRecords(list, sortState.key, sortState.dir);
   }
 
   function updateSortArrows() {
@@ -207,20 +201,20 @@ function vehicleRow(v) {
   function render() {
     const vehicles = deps.getVehicles() || [];
     renderAdvancedFilterOptions();
-    const needle = searchTerm.toLowerCase();
-    let filtered = vehicles.filter(v => {
-      const matchesSearch = !needle || [v.model, v.color, v.vin, v.plate, v.customer, v.rider, v.depot, v.fleetStatus, v.notes]
-        .some(x => String(x).toLowerCase().includes(needle));
-      const matchesAdvanced = ['model', 'customer', 'depot', 'fleetStatus']
-        .every(k => !advancedFilters[k] || v[k] === advancedFilters[k])
-        && (!advancedFilters.pmStatus || vehiclePmStatus(v) === advancedFilters.pmStatus);
-      return matchesSearch && matchesAdvanced;
+    let filtered = filterVehicleRecords(vehicles, {
+      search: searchTerm,
+      fields: ['model', 'color', 'vin', 'plate', 'customer', 'rider', 'depot', 'fleetStatus', 'notes'],
+      filters: advancedFilters,
+      statusFor: vehiclePmStatus
     });
     filtered = applySort(filtered);
     deps.setFilteredVehicles(filtered);
 
+    const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    currentPage = Math.min(currentPage, pageCount - 1);
+    const pageStart = currentPage * PAGE_SIZE;
     const rows = document.querySelector('#vehicle-rows');
-    if (rows) rows.innerHTML = filtered.map(vehicleRow).join('');
+    if (rows) rows.innerHTML = filtered.slice(pageStart, pageStart + PAGE_SIZE).map(vehicleRow).join('');
 
     const fac = document.querySelector('#filter-all-count');
     if (fac) fac.textContent = vehicles.length;
@@ -246,9 +240,30 @@ function vehicleRow(v) {
     }
 
     const tableSummary = document.querySelector('#table-summary');
-    if (tableSummary) tableSummary.textContent = `Showing ${filtered.length} of ${vehicles.length} vehicles`;
+    if (tableSummary) {
+      const first = filtered.length ? pageStart + 1 : 0;
+      const last = Math.min(pageStart + PAGE_SIZE, filtered.length);
+      tableSummary.textContent = `Showing ${first}–${last} of ${filtered.length} vehicles`;
+    }
+    updatePagination('vehicle-pagination', currentPage, pageCount);
     updateSortArrows();
     if (window.lucide) window.lucide.createIcons();
+  }
+
+  function updatePagination(id, page, pageCount) {
+    const nav = document.getElementById(id);
+    if (!nav) return;
+    nav.hidden = pageCount <= 1;
+    nav.querySelector('[data-page-label]').textContent = `Page ${page + 1} of ${pageCount}`;
+    nav.querySelector('[data-page-action="prev"]').disabled = page === 0;
+    nav.querySelector('[data-page-action="next"]').disabled = page >= pageCount - 1;
+  }
+
+  function handlePaginationClick(event) {
+    const action = event.target.closest('[data-page-action]')?.dataset.pageAction;
+    if (!action) return;
+    currentPage += action === 'next' ? 1 : -1;
+    render();
   }
 
   /* ---------- EXPORTS ---------- */
@@ -271,9 +286,15 @@ function vehicleRow(v) {
     URL.revokeObjectURL(url);
   }
 
-  function exportBrandedPdf() {
-    if (!window.jspdf?.jsPDF) { deps.toast('PDF export is unavailable.'); return; }
-    const { jsPDF } = window.jspdf;
+  async function exportBrandedPdf() {
+    let libraries;
+    try {
+      libraries = await loadPdfLibraries();
+    } catch (err) {
+      deps.toastError(`PDF export is unavailable: ${err.message || 'Could not load PDF libraries.'}`);
+      return;
+    }
+    const { jsPDF, autoTable } = libraries;
     const filtered = deps.getFilteredVehicles() || [];
     const user = deps.getCurrentUser();
     const today = new Date();
@@ -297,7 +318,7 @@ function vehicleRow(v) {
       const days = daysUntil(v.dueDate);
       return [`${v.model} ${v.color}`, v.vin, v.customer, v.rider, v.depot, `${formatNumber(v.odometer)} km`, v.fleetStatus, `${formatNumber(v.odometer)} km`, v.lastService || 'No service yet', v.nextMilestone, isComplete(v) ? 'Complete' : `${formatDate(v.dueDate)} (${days}d)`, vehiclePmStatus(v)];
     });
-    pdf.autoTable({
+    autoTable(pdf, {
       head: [headers], body: rows, startY: 88, theme: 'grid',
       styles: { fontSize: 7.5, cellPadding: 4, overflow: 'linebreak', textColor: [55, 56, 60], lineColor: [231, 229, 225], lineWidth: 0.5 },
       headStyles: { fillColor: [243, 107, 36], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
@@ -388,7 +409,13 @@ function vehicleRow(v) {
     advancedFilters = { model: '', customer: '', depot: '', fleetStatus: '', pmStatus: '' };
     const input = document.querySelector('#vehicle-search');
     if (input) input.value = '';
-    deps.renderAll();
+    currentPage = 0;
+    render();
+    const targetIndex = (deps.getFilteredVehicles() || []).findIndex(vehicle => vehicle.id === vehicleId);
+    if (targetIndex >= 0 && Math.floor(targetIndex / PAGE_SIZE) !== currentPage) {
+      currentPage = Math.floor(targetIndex / PAGE_SIZE);
+      render();
+    }
     requestAnimationFrame(() => {
       setTimeout(() => {
         const targetRow = [...document.querySelectorAll('#vehicle-rows tr[data-id]')].find(r => r.dataset.id === vehicleId);
@@ -411,6 +438,7 @@ function vehicleRow(v) {
         clearTimeout(searchDebounceTimer);
         searchDebounceTimer = setTimeout(() => {
           searchTerm = e.target.value.trim();
+          currentPage = 0;
           render();
         }, 150);
       });
@@ -439,6 +467,7 @@ function vehicleRow(v) {
         const key = e.target.dataset.advancedFilter;
         if (!key) return;
         advancedFilters[key] = e.target.value;
+        currentPage = 0;
         render();
       });
     }
@@ -449,11 +478,14 @@ function vehicleRow(v) {
       clearBtn.addEventListener('click', () => {
         advancedFilters = { model: '', customer: '', depot: '', fleetStatus: '', pmStatus: '' };
         searchTerm = '';
+        currentPage = 0;
         const input = document.querySelector('#vehicle-search');
         if (input) input.value = '';
         render();
       });
     }
+
+    document.querySelector('#vehicle-pagination')?.addEventListener('click', handlePaginationClick);
 
     /* Row selection */
     const rowsEl = document.querySelector('#vehicle-rows');

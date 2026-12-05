@@ -8,10 +8,9 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
   <link rel="preconnect" href="https://unpkg.com" crossorigin />
-  <link rel="icon" type="image/png" href="e88-logo.png" />
+  <link rel="icon" type="image/webp" href="e88-logo.webp" />
 
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
@@ -24,11 +23,7 @@
   <link rel="stylesheet" href="service.css" />
   <link rel="stylesheet" href="calendar.css" />
 
-  <!-- ============ VENDOR SCRIPTS ============ -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 
   <!-- ============ PRE-PAINT: apply saved sidebar state before first paint ============ -->
   <script>
@@ -40,14 +35,6 @@
     }
   </script>
 
-  <!-- ============ APP SCRIPTS ============ -->
-  <script src="fleet-utils.js" defer></script>
-  <script src="sidebar.js"    defer></script>
-  <script src="overview.js"   defer></script>
-  <script src="vehicles.js"   defer></script>
-  <script src="service.js"    defer></script>
-  <script src="calendar.js"   defer></script>
-  <script src="app.js"        defer></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -55,7 +42,7 @@
   <!-- ============ BOOT LOADER ============ -->
   <div id="boot-loader" class="boot-loader">
     <div class="boot-loader-inner">
-      <img src="e88-logo.png" alt="E88 Ventures, Inc." class="boot-logo-e88" />
+      <img src="e88-logo.webp" alt="E88 Ventures, Inc." class="boot-logo-e88" />
       <div class="boot-divider"></div>
       <img src="nrd-logo.png" alt="NRD" class="boot-logo-nrd" />
       <div class="boot-progress"><span></span></div>
@@ -71,7 +58,7 @@
 
         <div class="login-logos">
           <div class="login-logo-row">
-            <img src="e88-logo.png" alt="E88 Ventures, Inc." class="logo-e88" />
+            <img src="e88-logo.webp" alt="E88 Ventures, Inc." class="logo-e88" />
             <span class="logo-divider"></span>
             <img src="nrd-logo.png" alt="NRD" class="logo-nrd" />
           </div>
@@ -183,7 +170,7 @@
       <div class="sidebar-top-accent"></div>
 
       <a class="sidebar-logos" href="#" aria-label="E88 Ventures · NRD">
-        <img src="e88-logo.png" alt="E88 Ventures, Inc." class="sidebar-logo-e88" />
+        <img src="e88-logo.webp" alt="E88 Ventures, Inc." class="sidebar-logo-e88" />
         <img src="nrd-logo.png" alt="NRD" class="sidebar-logo-nrd" />
       </a>
 
@@ -487,6 +474,11 @@
           <div class="table-footer">
             <span id="table-summary">Showing 0 vehicles</span>
             <span><i data-lucide="mouse-pointer-2"></i> Click a row to open the vehicle profile</span>
+            <nav class="table-pagination" id="vehicle-pagination" aria-label="Vehicle pages" hidden>
+              <button type="button" data-page-action="prev" aria-label="Previous vehicle page">Previous</button>
+              <span data-page-label></span>
+              <button type="button" data-page-action="next" aria-label="Next vehicle page">Next</button>
+            </nav>
           </div>
         </section>
 
@@ -547,6 +539,11 @@
           <div class="table-footer">
             <span id="service-summary">0 records</span>
             <span><i data-lucide="mouse-pointer-2"></i> Select a row to update its work details</span>
+            <nav class="table-pagination" id="service-pagination" aria-label="Service pages" hidden>
+              <button type="button" data-page-action="prev" aria-label="Previous service page">Previous</button>
+              <span data-page-label></span>
+              <button type="button" data-page-action="next" aria-label="Next service page">Next</button>
+            </nav>
           </div>
         </section>
 
@@ -1300,7 +1297,7 @@
     <div class="jo-paper">
       <div class="jo-header">
         <div class="jo-logos">
-          <img src="e88-logo.png" alt="E88" class="jo-logo-e88" />
+          <img src="e88-logo.webp" alt="E88" class="jo-logo-e88" />
           <img src="nrd-logo.png" alt="NRD" class="jo-logo-nrd" />
         </div>
         <div class="jo-title">
@@ -1544,5 +1541,6 @@
     </div>
   </dialog>
 
+  <script type="module" src="./main.js"></script>
 </body>
 </html>

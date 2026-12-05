@@ -1,3 +1,5 @@
+import { loadPdfLibraries } from './export-libs.js';
+
 /* ============================================================
    FLEETLINE · service.js
    Service schedule queue, tabs, search, inline-edit Actual Odo,
@@ -30,6 +32,8 @@
   let activeServiceTab = 'all';
   let serviceSearchTerm = '';
   let serviceSearchDebounceTimer = null;
+  const PAGE_SIZE = 50;
+  let currentPage = 0;
 
   function U() { return window.FleetUtils; }
 
@@ -123,6 +127,7 @@
     container.querySelectorAll('.filter-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         activeServiceTab = btn.dataset.tab;
+        currentPage = 0;
         renderTabs();
         renderTable();
       });
@@ -132,7 +137,11 @@
   /* ---------- RENDER TABLE ---------- */
   function renderTable() {
     const due = getFilteredServiceQueue();
-    const rows = due.map(v => {
+    const pageCount = Math.max(1, Math.ceil(due.length / PAGE_SIZE));
+    currentPage = Math.min(currentPage, pageCount - 1);
+    const pageStart = currentPage * PAGE_SIZE;
+    const pageRows = due.slice(pageStart, pageStart + PAGE_SIZE);
+    const rows = pageRows.map(v => {
       const dueInfo = serviceDueStatus(v);
       const dueLabel = dueInfo.label;
       const dueClass = dueInfo.cls;
@@ -166,7 +175,11 @@
     const countEl = document.querySelector('#service-count');
     const summaryEl = document.querySelector('#service-summary');
     if (countEl) countEl.textContent = due.length;
-    if (summaryEl) summaryEl.textContent = `${due.length} ${due.length === 1 ? 'record' : 'records'}`;
+    if (summaryEl) {
+      const first = due.length ? pageStart + 1 : 0;
+      const last = Math.min(pageStart + PAGE_SIZE, due.length);
+      summaryEl.textContent = `Showing ${first}–${last} of ${due.length} records`;
+    }
     const rowsEl = document.querySelector('#service-rows');
     if (rowsEl) rowsEl.innerHTML = rows.join('');
     const empty = document.querySelector('#service-empty');
@@ -175,7 +188,23 @@
       if (due.length === 0) empty.innerHTML = `🎉 All caught up — no vehicles are due in the next ${U().PMS_NEAR_DUE_DAYS} days.`;
       else if (rows.length === 0) empty.innerHTML = `No service records match your search or filters.`;
     }
-    if (window.lucide) window.lucide.createIcons();
+    updatePagination(currentPage, pageCount);
+  }
+
+  function updatePagination(page, pageCount) {
+    const nav = document.getElementById('service-pagination');
+    if (!nav) return;
+    nav.hidden = pageCount <= 1;
+    nav.querySelector('[data-page-label]').textContent = `Page ${page + 1} of ${pageCount}`;
+    nav.querySelector('[data-page-action="prev"]').disabled = page === 0;
+    nav.querySelector('[data-page-action="next"]').disabled = page >= pageCount - 1;
+  }
+
+  function handlePaginationClick(event) {
+    const action = event.target.closest('[data-page-action]')?.dataset.pageAction;
+    if (!action) return;
+    currentPage += action === 'next' ? 1 : -1;
+    renderTable();
   }
 
   /* ---------- EXPORTS ---------- */
@@ -200,9 +229,15 @@
     URL.revokeObjectURL(url);
   }
 
-  function exportPdf() {
-    if (!window.jspdf?.jsPDF) { deps.toast('PDF export is unavailable.'); return; }
-    const { jsPDF } = window.jspdf;
+  async function exportPdf() {
+    let libraries;
+    try {
+      libraries = await loadPdfLibraries();
+    } catch (err) {
+      deps.toastError(`PDF export is unavailable: ${err.message || 'Could not load PDF libraries.'}`);
+      return;
+    }
+    const { jsPDF, autoTable } = libraries;
     const queue = getFilteredServiceQueue();
     const user = deps.getCurrentUser();
     const pdf = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
@@ -231,7 +266,7 @@
         v.actualOdo === '' || v.actualOdo == null ? '—' : `${formatNumber(v.actualOdo)} km`, v.notes || ''
       ];
     });
-    pdf.autoTable({
+    autoTable(pdf, {
       head: [headers], body: rows, startY: 88, theme: 'grid',
       styles: { fontSize: 7, cellPadding: 3, overflow: 'linebreak', textColor: [55, 56, 60], lineColor: [231, 229, 225], lineWidth: 0.5 },
       headStyles: { fillColor: [243, 107, 36], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5 },
@@ -282,10 +317,12 @@
         clearTimeout(serviceSearchDebounceTimer);
         serviceSearchDebounceTimer = setTimeout(() => {
           serviceSearchTerm = e.target.value.trim();
+          currentPage = 0;
           renderTable();
         }, 150);
       });
     }
+    document.querySelector('#service-pagination')?.addEventListener('click', handlePaginationClick);
 
     /* Row click → dialog */
     const rowsEl = document.querySelector('#service-rows');

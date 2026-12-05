@@ -360,6 +360,11 @@ tbody tr:last-child td { border-bottom: 0; }
 .table-footer { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2) var(--sp-1); color: var(--muted); font-size: 12px; }
 .table-footer > span:last-child { display: flex; align-items: center; gap: 5px; }
 .table-footer svg { width: 12px; height: 12px; }
+.table-pagination { display: flex; align-items: center; gap: 8px; }
+.table-pagination[hidden] { display: none; }
+.table-pagination button { padding: 5px 9px; border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text); background: var(--panel); font: inherit; cursor: pointer; }
+.table-pagination button:disabled { opacity: 0.5; cursor: default; }
+.table-pagination [data-page-label] { white-space: nowrap; }
 .empty-state { min-height: 180px; display: grid; place-content: center; justify-items: center; gap: 7px; color: var(--muted); font-size: 11px; text-align: center; padding: 48px 24px; }
 .empty-state[hidden] { display: none; }
 .empty-state .empty-icon { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: var(--panel-2); margin-bottom: 8px; }

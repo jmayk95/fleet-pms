@@ -2,6 +2,8 @@
    FLEETLINE · app.js (v23 — Job Order round-trip fixed)
    Pure orchestrator: router, modals, auth, Sheets client, prefs.
    ============================================================ */
+import { buildServiceLogIndex, getIndexedServiceLogs } from './fleet-data.js';
+import { createSheetsApi } from './sheets-api.js';
 
 const SHEETS_URL = "https://script.google.com/macros/s/AKfycbyLoOE2wkj2EwL_PmjGwecdM3chLeA2mqWE93QdbMzPC_4BgACoA1yikj0fqG-5kKFaYQ/exec";
 const DEFAULT_ADMIN_EMAIL = 'jguardian@nrdev.ph';
@@ -17,12 +19,6 @@ const CHECKLIST_NOTES_KEY = 'fleetline-checklist-notes-v1';
 const SESSION_TOKEN_KEY = 'fleetline-session-token-v1';
 const CACHE_TTL_MS = 60 * 1000;
 const SESSION_TIMEOUT_MS = 10 * 60 * 1000;
-const PMS_NEAR_DUE_KM = 200;
-const PMS_NEAR_DUE_DAYS = 15;
-const VIN_LENGTH = 17;
-const PLATE_LENGTH = 6;
-const VIN_REGEX = /^[A-Z0-9]{17}$/;
-const PLATE_REGEX = /^[A-Z0-9]{6}$/;
 
 /* ============ JOB ORDER MARKERS ============ */
 // Machine-only markers written to v.notes. Using angle-bracket tokens means
@@ -37,21 +33,6 @@ const JO_MARKERS = {
 
 const today = new Date();
 today.setHours(0, 0, 0, 0);
-
-const SERVICE_SCHEDULE = [
-  { milestone: '1st Service',  months: 1,  threshold: 1000  },
-  { milestone: '2nd Service',  months: 3,  threshold: 5000  },
-  { milestone: '3rd Service',  months: 6,  threshold: 10000 },
-  { milestone: '4th Service',  months: 12, threshold: 15000 },
-  { milestone: '5th Service',  months: 18, threshold: 20000 },
-  { milestone: '6th Service',  months: 24, threshold: 25000 },
-  { milestone: '7th Service',  months: 30, threshold: 30000 },
-  { milestone: '8th Service',  months: 36, threshold: 35000 },
-  { milestone: '9th Service',  months: 42, threshold: 40000 },
-  { milestone: '10th Service', months: 48, threshold: 45000 },
-  { milestone: '11th Service', months: 54, threshold: 50000 },
-  { milestone: '12th Service', months: 60, threshold: 55000 }
-];
 
 const MAINTENANCE_CHECKLIST = [
   { item: 'Front & Rear Brakes',                  actions: { '1': 'I', '2': 'C', '3': 'C', '4': 'R', '5': 'I/R' } },
@@ -81,12 +62,38 @@ const DEFAULT_PREFS = {
 
 let prefs = loadPrefs();
 window.FleetlinePrefs = prefs;
+const {
+  SERVICE_SCHEDULE,
+  PMS_NEAR_DUE_KM,
+  PMS_NEAR_DUE_DAYS,
+  VIN_LENGTH,
+  PLATE_LENGTH,
+  VIN_REGEX,
+  PLATE_REGEX,
+  safeNum,
+  normalizeVin,
+  normalizePlate,
+  escapeHtml,
+  formatNumber,
+  dateInputValue,
+  addMonthsToDate,
+  getServicePlan,
+  formatDate,
+  formatShortDate,
+  formatDateTime,
+  isComplete,
+  isOverdue,
+  isDueSoon,
+  vehiclePmStatus,
+  getServiceBucket
+} = window.FleetUtils;
 
 let vehicles = [];
 let filteredVehicles = [];
 let accessAccounts = [];
 let recentActivity = [];
 let serviceLog = [];
+let serviceLogIndex = buildServiceLogIndex(serviceLog);
 let activeView = 'overview';
 let toastTimer;
 let currentUser = null;
@@ -175,68 +182,9 @@ function hideProgress() {
 }
 
 /* ============ HELPERS ============ */
-function safeNum(v) {
-  if (v === null || v === undefined || v === '') return 0;
-  const n = Number(String(v).replace(/[^\d.-]/g, ''));
-  return isNaN(n) ? 0 : n;
-}
-function normalizeVin(v) { return String(v ?? '').trim().toUpperCase(); }
-function normalizePlate(v) { return String(v ?? '').trim().toUpperCase(); }
-function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
-function formatNumber(n) { if (n === '' || n === null || n === undefined) return '—'; return safeNum(n).toLocaleString('en-US'); }
-function dateInputValue(date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
-function addMonthsToDate(dateString, months) {
-  if (!dateString) return '';
-  const m = String(dateString).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!m) return '';
-  const [, y, mo, d] = m;
-  const targetMonth = new Date(Number(y), Number(mo) - 1 + months, 1);
-  const targetDay = Math.min(Number(d), new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate());
-  return dateInputValue(new Date(targetMonth.getFullYear(), targetMonth.getMonth(), targetDay));
-}
-function getServicePlan(saleDate, lastService) {
-  const idx = SERVICE_SCHEDULE.findIndex(s => s.milestone === lastService);
-  const next = SERVICE_SCHEDULE[idx + 1];
-  return { nextMilestone: next?.milestone || 'All Complete', threshold: next?.threshold || 0, dueDate: next ? addMonthsToDate(saleDate, next.months) : '' };
-}
-function formatDate(value) {
-  if (!value) return 'Not set';
-  const m = String(value).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!m) return String(value);
-  const [, y, mo, d] = m;
-  const dateObj = new Date(Number(y), Number(mo) - 1, Number(d));
-  if (isNaN(dateObj.getTime())) return String(value);
-  if (prefs.dateFormat === 'short') return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(dateObj);
-  if (prefs.dateFormat === 'numeric') return `${y}-${mo}-${d}`;
-  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(dateObj);
-}
-function formatShortDate(value) { return formatDate(value); }
-function formatDateTime(isoString) {
-  if (!isoString) return '—';
-  const dt = new Date(isoString);
-  if (isNaN(dt.getTime())) return String(isoString);
-  const datePart = prefs.dateFormat === 'short'
-    ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(dt)
-    : prefs.dateFormat === 'numeric'
-      ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
-      : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(dt);
-  const timeOpts = prefs.clockFormat === '24h'
-    ? { hour: '2-digit', minute: '2-digit', hour12: false }
-    : { hour: '2-digit', minute: '2-digit', hour12: true };
-  return `${datePart} · ${new Intl.DateTimeFormat('en-US', timeOpts).format(dt)}`;
-}
   /* ---------- Vehicle image ---------- */
 function getVehicleImage(model, color, isProfile = false) {
-  if (!model || !color) return null;
-  const modelAliases = {
-    'R280 Sport': 'R280',
-    // Add future models here, e.g.:
-    // 'R500 Pro': 'R500'
-  };
-  const imageModel = modelAliases[model] || model;
-  const m = String(imageModel).toLowerCase().trim().replace(/\s+/g, '-');
-  const c = String(color).toLowerCase().trim().replace(/\s+/g, '-');
-  return `images/${m}-${c}${isProfile ? '-profile' : ''}.png`;
+  return window.FleetUtils.getVehicleImage(model, color, isProfile);
 }
 function daysUntil(dateString) {
   if (!dateString) return 0;
@@ -247,114 +195,15 @@ function daysUntil(dateString) {
   if (isNaN(dateObj.getTime())) return 0;
   return Math.round((dateObj - today) / 86400000);
 }
-function isComplete(v) { return v.nextMilestone === 'All Complete' || safeNum(v.threshold) === 0; }
-function isOverdue(v) {
-  if (isComplete(v)) return false;
-  const days = daysUntil(v.dueDate);
-  const km = safeNum(v.threshold) - safeNum(v.odometer);
-  if (prefs.serviceLogic === 'days') return days < 0;
-  if (prefs.serviceLogic === 'km') return km < 0;
-  return days < 0 || km < 0;
-}
-function isDueSoon(v) {
-  if (isComplete(v) || isOverdue(v)) return false;
-  const days = daysUntil(v.dueDate);
-  const km = safeNum(v.threshold) - safeNum(v.odometer);
-  if (prefs.serviceLogic === 'days') return days >= 0 && days <= PMS_NEAR_DUE_DAYS;
-  if (prefs.serviceLogic === 'km') return km >= 0 && km <= PMS_NEAR_DUE_KM;
-  return (days >= 0 && days <= PMS_NEAR_DUE_DAYS) || (km >= 0 && km <= PMS_NEAR_DUE_KM);
-}
-function vehiclePmStatus(v) {
-  if (isComplete(v)) return 'Complete';
-  if (isOverdue(v)) return 'Overdue';
-  if (isDueSoon(v)) return 'Due Soon';
-  return 'On Track';
-}
-function getServiceBucket(v) {
-  if (isComplete(v)) return 'complete';
-  if (isOverdue(v)) return 'overdue';
-  if (daysUntil(v.dueDate) >= 0 && daysUntil(v.dueDate) <= 15) return 'due-soon';
-  return 'on-track';
-}
-
-/* ============ FETCH ============ */
-const FETCH_TIMEOUT_MS = 15000;
-const FETCH_RETRY_DELAY_MS = 800;
-async function fetchWithRetry(url, options = {}, { retries = 1, timeoutMs = FETCH_TIMEOUT_MS } = {}) {
-  let lastErr = null;
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const res = await fetch(url, { ...options, signal: controller.signal });
-      clearTimeout(timer);
-      return res;
-    } catch (err) {
-      clearTimeout(timer); lastErr = err;
-      if ((err.name !== 'AbortError' && err.name !== 'TypeError') || attempt === retries) break;
-      await new Promise(r => setTimeout(r, FETCH_RETRY_DELAY_MS));
-    }
-  }
-  throw lastErr || new Error('Request failed');
-}
 
 /* ============ SHEETS API ============ */
-async function sheetsGet(action, params = {}) {
-  if (action === null || action === undefined || action === '' || action === 'null' || action === 'undefined') {
-    console.error('[sheetsGet] invalid action:', action, '\nStack:', new Error().stack);
-    throw new Error(`sheetsGet: invalid action "${action}"`);
-  }
-  const token = localStorage.getItem(SESSION_TOKEN_KEY) || '';
-  let baseAction = String(action);
-  let extraParams = '';
-  const ampIdx = baseAction.indexOf('&');
-  if (ampIdx !== -1) {
-    extraParams = '&' + baseAction.slice(ampIdx + 1);
-    baseAction = baseAction.slice(0, ampIdx);
-  }
-  const qs = new URLSearchParams({ action: baseAction, sessionToken: token });
-  Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null) qs.set(k, String(v)); });
-  const url = `${SHEETS_URL}?${qs.toString()}${extraParams}`;
-  showProgress();
-  try {
-    const res = await fetchWithRetry(url, { method: 'GET' });
-    if (!res.ok) throw new Error(`GET ${baseAction} failed: ${res.status}`);
-    const json = await res.json();
-    if (!json.ok) {
-      if (json.code === 'SESSION_EXPIRED') handleSessionExpired();
-      throw new Error(json.error || 'Unknown API error');
-    }
-    return json;
-  } catch (err) {
-    if (err.name === 'AbortError') throw new Error('Request timed out. Check your connection and try again.');
-    throw err;
-  } finally { hideProgress(); }
-}
-async function sheetsPost(action, payload) {
-  if (action === null || action === undefined || action === '' || action === 'null' || action === 'undefined') {
-    console.error('[sheetsPost] invalid action:', action, '\nStack:', new Error().stack);
-    throw new Error(`sheetsPost: invalid action "${action}"`);
-  }
-  const token = localStorage.getItem(SESSION_TOKEN_KEY) || '';
-  showProgress();
-  try {
-    const res = await fetchWithRetry(SHEETS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, sessionToken: token, ...payload })
-    });
-    if (!res.ok) throw new Error(`POST ${action} failed: ${res.status}`);
-    const json = await res.json();
-    if (!json.ok) {
-      if (json.code === 'SESSION_EXPIRED') handleSessionExpired();
-      throw new Error(json.error || 'Unknown API error');
-    }
-    return json;
-  } catch (err) {
-    if (err.name === 'AbortError') throw new Error('Request timed out. Check your connection and try again.');
-    throw err;
-  } finally { hideProgress(); }
-}
+const { sheetsGet, sheetsPost } = createSheetsApi({
+  url: SHEETS_URL,
+  getSessionToken: () => localStorage.getItem(SESSION_TOKEN_KEY) || '',
+  onSessionExpired: handleSessionExpired,
+  showProgress,
+  hideProgress
+});
 
 let refreshDebounceTimer = null;
 async function sheetsMutate(action, payload) {
@@ -442,24 +291,21 @@ async function loadHistory() {
   catch (err) { console.warn('[Fleetline] Could not load history:', err); historyData = []; }
 }
 async function loadServiceLog() {
-  try { const { entries } = await sheetsGet('serviceLog'); serviceLog = Array.isArray(entries) ? entries : []; }
-  catch (err) { console.warn('[Fleetline] Could not load service log:', err); serviceLog = []; }
+  try {
+    const { entries } = await sheetsGet('serviceLog');
+    serviceLog = Array.isArray(entries) ? entries : [];
+    serviceLogIndex = buildServiceLogIndex(serviceLog);
+  } catch (err) {
+    console.warn('[Fleetline] Could not load service log:', err);
+    serviceLog = [];
+    serviceLogIndex = buildServiceLogIndex(serviceLog);
+  }
 }
 function getServiceLogForVehicle(vehicleIdOrVin, vin, plate) {
-  const ids = new Set();
-  if (vehicleIdOrVin) ids.add(String(vehicleIdOrVin).trim());
-  if (vin) ids.add(String(vin).trim().toUpperCase());
-  if (plate) ids.add(String(plate).trim().toUpperCase());
-  if (ids.size === 0) return [];
-  return serviceLog.filter(e => {
-    const eId = String(e.vehicleId || '').trim();
-    const eVin = String(e.vin || '').trim().toUpperCase();
-    const ePlate = String(e.plate || '').trim().toUpperCase();
-    return ids.has(eId) || ids.has(eVin) || ids.has(ePlate);
-  }).sort((a, b) => (new Date(b.completedAt).getTime() || 0) - (new Date(a.completedAt).getTime() || 0));
+  return getIndexedServiceLogs(serviceLogIndex, vehicleIdOrVin, vin, plate);
 }
 async function appendServiceLogEntry(entry) {
-  try { const res = await sheetsMutate('addServiceLog', { entry }); loadServiceLog(); return res; }
+  try { const res = await sheetsMutate('addServiceLog', { entry }); await loadServiceLog(); return res; }
   catch (err) { console.error('[Fleetline] Could not write service log:', err); throw err; }
 }
 
@@ -941,11 +787,11 @@ function render() {
     window.Sidebar.updateCounts({ vehicle: total, service: svcTotal, serviceTitle: parts.join(' · ') || '', calendar: monthCount });
   }
   renderOperationalAlerts();
-  if (window.OverviewView) window.OverviewView.render();
+  if (activeView === 'overview' && window.OverviewView) window.OverviewView.render();
   if (window.VehiclesView) window.VehiclesView.render();
   if (window.ServiceView) window.ServiceView.render();
   if (window.lucide) window.lucide.createIcons();
-  if (typeof renderCalendar === 'function') renderCalendar(vehicles, serviceLog);
+  if (activeView === 'calendar') window.CalendarView?.render(vehicles, serviceLog);
 }
 
 /* ============ ALERTS ============ */
@@ -979,7 +825,11 @@ function renderAlertCategories() {
     <button class="alerts-category ${activeAlertCategory === 'overdue' ? 'active' : ''}" data-category="overdue" type="button">Overdue <span class="alerts-category-count">${counts.overdue}</span></button>
     <button class="alerts-category ${activeAlertCategory === 'duesoon' ? 'active' : ''}" data-category="duesoon" type="button">Due soon <span class="alerts-category-count">${counts.duesoon}</span></button>
   `;
-  cats.querySelectorAll('.alerts-category').forEach(btn => btn.addEventListener('click', () => { activeAlertCategory = btn.dataset.category; renderOperationalAlerts(); }));
+  cats.querySelectorAll('.alerts-category').forEach(btn => btn.addEventListener('click', () => {
+    activeAlertCategory = btn.dataset.category;
+    renderOperationalAlerts();
+    if (window.lucide) window.lucide.createIcons();
+  }));
 }
 function renderOperationalAlerts() {
   const allAlerts = getOperationalAlerts();
@@ -1003,7 +853,6 @@ function renderOperationalAlerts() {
   const count = document.querySelector('#notification-count');
   if (count) count.textContent = allAlerts.length;
   renderAlertCategories();
-  if (window.lucide) window.lucide.createIcons();
   updateAlertPulse(); 
 }
 
@@ -1063,7 +912,8 @@ async function bootAfterLogin() {
     await loadServiceLog();
     loadPartsList();
     render();
-    fetchAndCacheHolidays(currentCalDate.getFullYear());
+    window.CalendarView?.render();
+    window.CalendarView?.fetchHolidays(window.CalendarView.getDate().getFullYear());
   } catch (err) {
     console.error('[Fleetline] bootAfterLogin failed:', err);
   }
@@ -2421,6 +2271,14 @@ if (alertsButton && alertsPopover) {
     if (window.VehiclesView?.focusVehicle) window.VehiclesView.focusVehicle(btn.dataset.alertVehicle);
   });
 }
+window.Fleetline = {
+  getVehicles: () => vehicles,
+  getServiceLog: () => serviceLog,
+  getServiceLogForVehicle: (id, vin, plate) => getServiceLogForVehicle(id, vin, plate),
+  sheetsGet,
+  openVehicleDrawer,
+  openServiceHistoryDrawer
+};
 const activityDialog = document.querySelector('#activity-dialog');
 document.querySelector('#activity-jump').addEventListener('click', () => {
   renderActivityFeed();
@@ -2448,7 +2306,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     getVehicles: () => vehicles,
     getFilteredVehicles: () => filteredVehicles,
     setFilteredVehicles: (f) => { filteredVehicles = f; },
-    getServiceLog: () => serviceLog,
+    getServiceLogForVehicle: (id, vin, plate) => getServiceLogForVehicle(id, vin, plate),
     getVehiclePmStatus: (v) => vehiclePmStatus(v),
     openDrawer: (v) => openVehicleDrawer(v),
     confirm: (opts) => showConfirm(opts),
@@ -2487,6 +2345,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---- UI wiring is done. Now decide: load data only if a session exists ----
   initLogin();
   initChecklistControls();
+  window.CalendarView?.init();
   restoreChecklistState();
   applyPrefs();
   renderDate();

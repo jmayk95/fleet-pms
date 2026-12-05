@@ -26,7 +26,6 @@
     collapsed = !collapsed;
     localStorage.setItem(SIDEBAR_KEY, String(collapsed));
     document.documentElement.dataset.sidebar = collapsed ? 'collapsed' : 'expanded';
-    if (window.lucide) window.lucide.createIcons();
   }
 
   /* ---------- BADGE COUNTS ---------- */

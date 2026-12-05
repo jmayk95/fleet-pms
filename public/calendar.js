@@ -1,3 +1,5 @@
+import { buildCalendarEventIndex } from './fleet-data.js';
+
 /* ============ CALENDAR MODULE ============ */
 let currentCalDate = new Date();
 
@@ -90,8 +92,8 @@ async function fetchAndCacheHolidays(year) {
   holidayFetchState.set(year, 'loading');
 
   try {
-    // sheetsGet is defined globally in app.js
-    const res = await sheetsGet('holidays', { year });
+    // The app facade keeps the calendar independent from the API implementation.
+    const res = await window.Fleetline.sheetsGet('holidays', { year });
     if (res && res.ok && res.holidays && typeof res.holidays === 'object') {
       const map = new Map(Object.entries(res.holidays));
       liveHolidaysCache.set(year, map);
@@ -99,7 +101,7 @@ async function fetchAndCacheHolidays(year) {
       console.log(`[Fleetline] Loaded ${map.size} PH holidays for ${year} (source: ${res.source || 'api'})`);
       // Re-render if we're still looking at that year
       if (currentCalDate && currentCalDate.getFullYear() === year) {
-        renderCalendar(window.vehicles || vehicles, window.serviceLog || serviceLog);
+        renderCalendar();
       }
     } else {
       holidayFetchState.set(year, 'error');
@@ -147,19 +149,19 @@ function initCalendar() {
 
   document.getElementById('cal-prev').addEventListener('click', () => {
     currentCalDate.setMonth(currentCalDate.getMonth() - 1);
-    renderCalendar(vehicles, serviceLog);
+    renderCalendar();
     fetchAndCacheHolidays(currentCalDate.getFullYear());
   });
 
   document.getElementById('cal-next').addEventListener('click', () => {
     currentCalDate.setMonth(currentCalDate.getMonth() + 1);
-    renderCalendar(vehicles, serviceLog);
+    renderCalendar();
     fetchAndCacheHolidays(currentCalDate.getFullYear());
   });
 
   document.getElementById('cal-today').addEventListener('click', () => {
     currentCalDate = new Date();
-    renderCalendar(vehicles, serviceLog);
+    renderCalendar();
     fetchAndCacheHolidays(currentCalDate.getFullYear());
     setTimeout(() => {
       const todayCell = document.querySelector('.cal-cell.today');
@@ -168,7 +170,7 @@ function initCalendar() {
   });
 
   // First paint with fallback data (instant)
-  renderCalendar(vehicles, serviceLog);
+  renderCalendar();
   // Then kick off the live fetch
   fetchAndCacheHolidays(currentCalDate.getFullYear());
 }
@@ -176,7 +178,7 @@ function initCalendar() {
 /* ============================================================
    RENDER
    ============================================================ */
-function renderCalendar(vehicleList, logList) {
+function renderCalendar(vehicleList = window.Fleetline.getVehicles(), logList = window.Fleetline.getServiceLog()) {
   const grid = document.getElementById('cal-grid');
   const title = document.getElementById('cal-month-title');
   if (!grid || !title) return;
@@ -185,8 +187,8 @@ function renderCalendar(vehicleList, logList) {
     console.warn('[Fleetline] currentCalDate invalid, resetting');
     currentCalDate = new Date();
   }
-  if (!Array.isArray(vehicleList)) vehicleList = window.vehicles || [];
-  if (!Array.isArray(logList)) logList = window.serviceLog || [];
+  if (!Array.isArray(vehicleList)) vehicleList = window.Fleetline.getVehicles();
+  if (!Array.isArray(logList)) logList = window.Fleetline.getServiceLog();
 
   const year = currentCalDate.getFullYear();
   const month = currentCalDate.getMonth();
@@ -203,6 +205,7 @@ function renderCalendar(vehicleList, logList) {
 
   // Prefer live data if available; otherwise fall back to computed
   const holidaysMap = liveHolidaysCache.get(year) || getHolidaysForYear(year);
+  const eventsByDate = buildCalendarEventIndex(vehicleList, logList);
 
   let gridHtml = '';
 
@@ -234,44 +237,35 @@ function renderCalendar(vehicleList, logList) {
       });
     }
 
-    // B. Completed service logs
-    if (Array.isArray(logList)) {
-      logList.forEach(log => {
-        if (!log.completedAt) return;
-        const completedDateStr = String(log.completedAt).slice(0, 10);
-        if (completedDateStr === dateStr) {
-          events.push({
-            type: 'log',
-            id: log.vehicleId,
-            title: `${log.plate || log.model} - ${log.milestone}`,
-            statusClass: 'status-complete',
-            statusLabel: 'Completed',
-            tooltip: `PMS: ${log.pmsNumber || '—'}\nClosed by: ${log.completedBy || '—'}\nOdo: ${formatNumber(log.odometer)} km`
-          });
-        }
+    const dayEvents = eventsByDate.get(dateStr);
+    for (const log of dayEvents?.logs || []) {
+      events.push({
+        type: 'log',
+        id: log.vehicleId,
+        title: `${log.plate || log.model} - ${log.milestone}`,
+        statusClass: 'status-complete',
+        statusLabel: 'Completed',
+        tooltip: `PMS: ${log.pmsNumber || '—'}\nClosed by: ${log.completedBy || '—'}\nOdo: ${window.FleetUtils.formatNumber(log.odometer)} km`
       });
     }
 
-    // C. Upcoming due dates
-    vehicleList.forEach(v => {
-      if (!v.dueDate || v.fleetStatus === 'Retired') return;
-      if (String(v.dueDate).trim().startsWith(dateStr)) {
-        let statusClass = 'status-track';
-        let statusLabel = 'On Track';
-        if (isComplete(v)) { statusClass = 'status-complete'; statusLabel = 'Complete'; }
-        else if (isOverdue(v)) { statusClass = 'status-overdue'; statusLabel = 'Overdue'; }
-        else if (isDueSoon(v)) { statusClass = 'status-due'; statusLabel = 'Due Soon'; }
-
-        events.push({
-          type: 'vehicle',
-          id: v.id,
-          title: `${v.plate || v.model} - ${v.nextMilestone}`,
-          statusClass: statusClass,
-          statusLabel: statusLabel,
-          tooltip: `Customer: ${v.customer || '—'}\nRider: ${v.rider || '—'}\nOdometer: ${formatNumber(v.odometer)} km\nRemaining: ${formatNumber(v.threshold - v.odometer)} km\nPMS Ticket: ${v.currentPmsTicket || 'Not assigned'}\nStatus: ${statusLabel}`
-        });
-      }
-    });
+    for (const v of dayEvents?.vehicles || []) {
+      const status = window.FleetUtils.getServiceBucket(v);
+      const statusClass = status === 'complete' ? 'status-complete'
+        : status === 'overdue' ? 'status-overdue'
+          : status === 'due-soon' ? 'status-due' : 'status-track';
+      const statusLabel = status === 'complete' ? 'Complete'
+        : status === 'overdue' ? 'Overdue'
+          : status === 'due-soon' ? 'Due Soon' : 'On Track';
+      events.push({
+        type: 'vehicle',
+        id: v.id,
+        title: `${v.plate || v.model} - ${v.nextMilestone}`,
+        statusClass,
+        statusLabel,
+        tooltip: `Customer: ${v.customer || '—'}\nRider: ${v.rider || '—'}\nOdometer: ${window.FleetUtils.formatNumber(v.odometer)} km\nRemaining: ${window.FleetUtils.formatNumber(v.threshold - v.odometer)} km\nPMS Ticket: ${v.currentPmsTicket || 'Not assigned'}\nStatus: ${statusLabel}`
+      });
+    }
 
     const MAX_VISIBLE = 3;
     const visibleEvents = events.slice(0, MAX_VISIBLE);
@@ -281,8 +275,8 @@ function renderCalendar(vehicleList, logList) {
       const dataAttrs = e.type === 'holiday'
         ? `data-type="holiday"`
         : `data-vehicle-id="${e.id}" data-type="${e.type}"`;
-      return `<div class="cal-event ${e.statusClass}" ${dataAttrs} title="${escapeHtml(e.tooltip)}">
-        ${escapeHtml(e.title)}
+      return `<div class="cal-event ${e.statusClass}" ${dataAttrs} title="${window.FleetUtils.escapeHtml(e.tooltip)}">
+        ${window.FleetUtils.escapeHtml(e.title)}
       </div>`;
     }).join('');
 
@@ -315,16 +309,22 @@ function renderCalendar(vehicleList, logList) {
     if (el.dataset.type === 'holiday') return;
     el.addEventListener('click', () => {
       const vId = el.dataset.vehicleId;
-      const vehicle = vehicles.find(v => v.id === vId);
+      const vehicle = window.Fleetline.getVehicles().find(v => v.id === vId);
       if (vehicle) {
         if (el.dataset.type === 'log') {
-          if (typeof openServiceHistoryDrawer === 'function') openServiceHistoryDrawer(vehicle);
+          window.Fleetline.openServiceHistoryDrawer(vehicle);
         } else {
-          if (typeof openVehicleDrawer === 'function') openVehicleDrawer(vehicle);
+          window.Fleetline.openVehicleDrawer(vehicle);
         }
       }
     });
   });
 
-  if (window.lucide) window.lucide.createIcons();
 }
+
+window.CalendarView = {
+  init: initCalendar,
+  render: renderCalendar,
+  getDate: () => currentCalDate,
+  fetchHolidays: fetchAndCacheHolidays
+};
