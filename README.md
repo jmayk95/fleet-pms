@@ -35,11 +35,13 @@ in on-demand chunks.
 
 ## Cloudflare deployment
 
-Build before deploying so Wrangler can publish the generated `dist/` assets:
+Wrangler runs `npm run build` before deploying, including when invoked directly
+with `npx wrangler deploy`, so the configured `dist/` assets are generated:
 
 ```sh
-npm run build
 npm run deploy
 ```
 
-`wrangler.jsonc` points the Cloudflare assets configuration at `dist/`.
+For Cloudflare CI, use `npm ci` for dependency installation and `npx wrangler
+deploy` as the deploy command. The Wrangler build command is configured in
+`wrangler.jsonc`; do not set it to `exit 0`.
