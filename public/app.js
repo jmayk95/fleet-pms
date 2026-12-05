@@ -2357,7 +2357,7 @@ async function initializeApp() {
     currentUser = existingUser;
     saveUser(existingUser);
     showApp();
-    await bootAfterLogin();
+    void bootAfterLogin();
   } else {
     document.querySelector('#login-gate').classList.remove('hidden');
     document.querySelector('#app-shell').classList.remove('visible');
