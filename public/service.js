@@ -68,6 +68,7 @@ import { loadPdfLibraries } from './export-libs.js';
   }
 
   function getFilteredServiceQueue() {
+    const vehicles = deps.getVehicles() || [];
     const base = vehicles.filter(v => {
       if (v.fleetStatus === 'Retired') return false;
       const b = getServiceBucket(v);
