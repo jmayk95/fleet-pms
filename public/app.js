@@ -2289,7 +2289,7 @@ document.querySelector('.activity-close').addEventListener('click', () => activi
 activityDialog.addEventListener('click', e => { if (e.target === activityDialog) activityDialog.close(); });
 
 /* ============ BOOT ============ */
-document.addEventListener('DOMContentLoaded', async () => {
+async function initializeApp() {
   window.Sidebar?.init({
     onNavigate: (view) => setActiveView(view),
     onSettings: () => openSettings(),
@@ -2361,6 +2361,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   } else {
     document.querySelector('#login-gate').classList.remove('hidden');
     document.querySelector('#app-shell').classList.remove('visible');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const bootLoader = document.querySelector('#boot-loader');
+  try {
+    await initializeApp();
+  } catch (err) {
+    console.error('[Fleetline] App initialization failed:', err);
+    document.querySelector('#login-gate').classList.remove('hidden');
+    document.querySelector('#app-shell').classList.remove('visible');
+  } finally {
+    requestAnimationFrame(() => bootLoader?.classList.add('hidden'));
   }
 });
 
