@@ -35,13 +35,13 @@ in on-demand chunks.
 
 ## Cloudflare deployment
 
-Wrangler runs `npm run build` before deploying, including when invoked directly
-with `npx wrangler deploy`, so the configured `dist/` assets are generated:
+Build the Vite site before deploying it. The `npm run deploy` script does both:
 
 ```sh
 npm run deploy
 ```
 
-For Cloudflare CI, use `npm ci` for dependency installation and `npx wrangler
-deploy` as the deploy command. The Wrangler build command is configured in
-`wrangler.jsonc`; do not set it to `exit 0`.
+For Cloudflare Builds configured with the `npx wrangler deploy` deploy command,
+set the project's **Build command** to `npm run build` (not `exit 0`). This
+creates the `dist/` directory referenced by `wrangler.jsonc` before Wrangler
+deploys the assets.
