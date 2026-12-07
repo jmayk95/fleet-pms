@@ -227,11 +227,13 @@ function vehicleRow(v) {
       if (filtered.length === 0 && vehicles.length > 0) {
         emptyState.innerHTML = `<span class="empty-icon"><i data-lucide="search-x"></i></span>
           <strong>No vehicles match${searchTerm ? ` "${escapeHtml(searchTerm)}"` : ''}.</strong>
-          <span>Try a different keyword or clear the filters.</span>`;
+          <span>Try a shorter keyword or clear filters to broaden your results.</span>
+          <button type="button" class="empty-state-action" data-clear-vehicle-search>Clear search & filters</button>`;
       } else if (vehicles.length === 0) {
         emptyState.innerHTML = `<span class="empty-icon"><i data-lucide="truck"></i></span>
           <strong>No vehicles yet.</strong>
-          <span>Click "Add vehicle" to get started.</span>`;
+          <span>Add your first vehicle to start tracking fleet operations.</span>
+          <button type="button" class="empty-state-action" data-add-first-vehicle>Add vehicle</button>`;
       } else {
         emptyState.innerHTML = `<span class="empty-icon"><i data-lucide="search-x"></i></span>
           <strong>No vehicles found</strong>
@@ -484,6 +486,20 @@ function vehicleRow(v) {
         render();
       });
     }
+
+    document.querySelector('#empty-state')?.addEventListener('click', e => {
+      if (e.target.closest('[data-clear-vehicle-search]')) {
+        advancedFilters = { model: '', customer: '', depot: '', fleetStatus: '', pmStatus: '' };
+        searchTerm = '';
+        currentPage = 0;
+        const input = document.querySelector('#vehicle-search');
+        if (input) input.value = '';
+        render();
+      }
+      if (e.target.closest('[data-add-first-vehicle]')) {
+        document.querySelector('#add-vehicle')?.click();
+      }
+    });
 
     document.querySelector('#vehicle-pagination')?.addEventListener('click', handlePaginationClick);
 

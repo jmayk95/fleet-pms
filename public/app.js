@@ -106,6 +106,7 @@ let checklistNotes = new Map();
 let historyData = [];
 let fleetLoadFailed = false;
 let writeInFlight = false;
+const VEHICLE_DRAFT_KEY = 'fleetline-vehicle-draft-v1';
 
 let partsCache = [];
 
@@ -150,18 +151,21 @@ function stopSessionTimer() {
   sessionListeners = [];
 }
 function handleSessionExpired() {
+  persistVehicleDraft();
   stopSessionTimer(); stopClock(); closeVehicleDrawer(); closeServiceHistoryDrawer();
   localStorage.removeItem(SESSION_TOKEN_KEY); saveUser(null);
   document.querySelector('#app-shell').classList.remove('visible');
   document.querySelector('#login-gate').classList.remove('hidden');
+  document.querySelector('#login-error-text').textContent = 'Session expired. Your unfinished vehicle form was saved and will be restored after sign-in.';
   document.querySelector('#login-form').reset();
-  document.querySelector('#login-error-text').textContent = 'Session expired. Please sign in again.';
   document.querySelector('#login-error').classList.add('visible');
 }
 
 /* ============ TOP PROGRESS BAR ============ */
 let progressEl = null;
 let progressTimers = [];
+let slowNetworkTimer = null;
+let progressRequests = 0;
 function getProgressEl() {
   if (progressEl) return progressEl;
   progressEl = document.createElement('div');
@@ -170,16 +174,47 @@ function getProgressEl() {
   return progressEl;
 }
 function showProgress() {
+  progressRequests += 1;
   const el = getProgressEl();
   el.classList.remove('is-done'); el.classList.add('is-active');
   progressTimers.forEach(t => clearTimeout(t)); progressTimers = [];
+  clearTimeout(slowNetworkTimer);
+  slowNetworkTimer = setTimeout(() => {
+    const slow = document.querySelector('#slow-network-status');
+    const loading = document.querySelector('#fleet-loading');
+    if (slow) slow.hidden = false;
+    if (loading) loading.hidden = false;
+  }, 4000);
 }
 function hideProgress() {
+  progressRequests = Math.max(0, progressRequests - 1);
+  if (progressRequests > 0) return;
   const el = getProgressEl();
   el.classList.remove('is-active'); el.classList.add('is-done');
+  clearTimeout(slowNetworkTimer);
+  const slow = document.querySelector('#slow-network-status');
+  const loading = document.querySelector('#fleet-loading');
+  if (slow) slow.hidden = true;
+  if (loading) loading.hidden = true;
   progressTimers.forEach(t => clearTimeout(t));
   progressTimers = [setTimeout(() => el.classList.remove('is-done'), 400)];
 }
+
+function updateOfflineState() {
+  const banner = document.querySelector('#offline-status');
+  if (banner) banner.hidden = navigator.onLine;
+  if (!navigator.onLine) {
+    document.body.dataset.offline = 'true';
+  } else {
+    delete document.body.dataset.offline;
+  }
+}
+window.addEventListener('online', updateOfflineState);
+window.addEventListener('offline', updateOfflineState);
+document.querySelector('#offline-retry')?.addEventListener('click', () => {
+  if (navigator.onLine) retryFleetLoad();
+  else showErrorToast('Still offline. Reconnect to your network and try again.');
+});
 
 /* ============ HELPERS ============ */
   /* ---------- Vehicle image ---------- */
@@ -905,6 +940,8 @@ function applyRoleGating() {
   if (accessRows) accessRows.querySelectorAll('button').forEach(el => { el.disabled = !admin; });
 }
 async function bootAfterLogin() {
+  const loading = document.querySelector('#fleet-loading');
+  if (loading) loading.hidden = false;
   try {
     await refreshAccessAccountsFromSheets();
     vehicles = await loadVehiclesFromSheets();
@@ -916,11 +953,14 @@ async function bootAfterLogin() {
     window.CalendarView?.fetchHolidays(window.CalendarView.getDate().getFullYear());
   } catch (err) {
     console.error('[Fleetline] bootAfterLogin failed:', err);
+  } finally {
+    if (loading) loading.hidden = true;
   }
 }
 function showApp() {
   document.querySelector('#login-gate').classList.add('hidden');
   document.querySelector('#app-shell').classList.add('visible');
+  updateOfflineState();
   applyUserToUI(); applyPrefs(); applyRoleGating();
   setActiveView(prefs.defaultView || 'overview');
   renderAccessAccounts(); renderProfileCard(); renderAlertCategories();
@@ -1203,6 +1243,27 @@ document.addEventListener('keydown', e => {
 /* ============ VEHICLE DIALOG ============ */
 const dialog = document.querySelector('#vehicle-dialog');
 const form = document.querySelector('#vehicle-form');
+function persistVehicleDraft() {
+  if (!dialog?.open || form.elements.id.value) return;
+  const data = Object.fromEntries(new FormData(form).entries());
+  try { sessionStorage.setItem(VEHICLE_DRAFT_KEY, JSON.stringify(data)); } catch {}
+}
+function restoreVehicleDraft() {
+  try {
+    const data = JSON.parse(sessionStorage.getItem(VEHICLE_DRAFT_KEY));
+    if (!data) return false;
+    Object.entries(data).forEach(([name, value]) => {
+      if (form.elements[name] && name !== 'id') form.elements[name].value = value;
+    });
+    showToast('Unfinished vehicle draft restored');
+    return true;
+  } catch {
+    return false;
+  }
+}
+function clearVehicleDraft() {
+  try { sessionStorage.removeItem(VEHICLE_DRAFT_KEY); } catch {}
+}
 function updateServiceFields() {
   const plan = getServicePlan(form.elements.saleDate.value, form.elements.lastService.value);
   form.elements.nextMilestone.value = plan.nextMilestone;
@@ -1216,23 +1277,32 @@ function openDialog(v) {
   document.querySelector('#dialog-title').textContent = v ? `Edit ${v.plate || v.model}` : 'Add vehicle';
   form.elements.id.value = v?.id || '';
   if (v) { for (const [k, val] of Object.entries(v)) { if (form.elements[k]) form.elements[k].value = val; } }
-  else { form.elements.saleDate.value = dateInputValue(today); form.elements.fleetStatus.value = 'Active In-Service'; }
+  else {
+    form.elements.saleDate.value = dateInputValue(today);
+    form.elements.fleetStatus.value = 'Active In-Service';
+    restoreVehicleDraft();
+  }
   updateServiceFields();
   dialog.showModal();
   if (window.lucide) window.lucide.createIcons();
 }
 function clearFormErrors(formEl) {
-  formEl.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+  formEl.querySelectorAll('.invalid').forEach(el => {
+    el.classList.remove('invalid');
+    el.removeAttribute('aria-invalid');
+  });
   formEl.querySelectorAll('.field-error').forEach(el => el.remove());
 }
 function showFieldError(formEl, fieldName, message) {
   const field = formEl.elements[fieldName];
   if (!field) return;
   field.classList.add('invalid');
+  field.setAttribute('aria-invalid', 'true');
   const existingError = field.parentElement.querySelector('.field-error');
   if (existingError) existingError.remove();
   const errorEl = document.createElement('div');
   errorEl.className = 'field-error';
+  errorEl.setAttribute('role', 'alert');
   errorEl.textContent = message;
   field.parentElement.appendChild(errorEl);
   field.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1241,16 +1311,26 @@ function validateForm(formEl) {
   clearFormErrors(formEl);
   let valid = true, firstInvalidField = null;
   const errorBanner = document.querySelector('#vehicle-form-error');
+  const fieldNames = {
+    model: 'Model', color: 'Color', vin: 'VIN', saleDate: 'Date of sale',
+    customer: 'Fleet customer', odometer: 'Odometer', fleetStatus: 'Fleet status'
+  };
   formEl.querySelectorAll('[required]').forEach(field => {
-    if (!field.value.trim()) { valid = false; field.classList.add('invalid'); if (!firstInvalidField) firstInvalidField = field; }
+    if (!field.value.trim()) {
+      valid = false;
+      showFieldError(formEl, field.name, `${fieldNames[field.name] || 'This field'} is required.`);
+      if (!firstInvalidField) firstInvalidField = field;
+    }
   });
   if (!valid) { if (errorBanner) errorBanner.hidden = false; if (firstInvalidField) firstInvalidField.focus(); }
   else { if (errorBanner) errorBanner.hidden = true; }
   return valid;
 }
 document.querySelector('#add-vehicle').addEventListener('click', () => openDialog(null));
-document.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
-document.querySelector('#cancel-dialog').addEventListener('click', () => dialog.close());
+form.addEventListener('input', persistVehicleDraft);
+form.addEventListener('change', persistVehicleDraft);
+document.querySelector('.dialog-close').addEventListener('click', () => { clearVehicleDraft(); dialog.close(); });
+document.querySelector('#cancel-dialog').addEventListener('click', () => { clearVehicleDraft(); dialog.close(); });
 form.elements.saleDate.addEventListener('input', updateServiceFields);
 form.elements.lastService.addEventListener('change', updateServiceFields);
 form.elements.vin.addEventListener('input', e => { 
@@ -1307,7 +1387,7 @@ form.addEventListener('submit', async e => {
   };
   if (idx >= 0) vehicles[idx] = saved; else vehicles.unshift(saved);
   recordActivity(`${saved.model}${saved.plate ? ` (${saved.plate})` : ''} ${existing ? 'updated' : 'added'}`, 'Vehicles');
-  invalidateCache(); dialog.close(); render();
+  invalidateCache(); clearVehicleDraft(); dialog.close(); render();
   if (activeDrawerVehicleId === saved.id) openVehicleDrawer(saved);
   try {
     await sheetsMutate(existing ? 'update' : 'add', { vehicle: saved });
@@ -2290,6 +2370,7 @@ activityDialog.addEventListener('click', e => { if (e.target === activityDialog)
 
 /* ============ BOOT ============ */
 async function initializeApp() {
+  updateOfflineState();
   window.Sidebar?.init({
     onNavigate: (view) => setActiveView(view),
     onSettings: () => openSettings(),

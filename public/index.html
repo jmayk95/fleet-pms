@@ -277,6 +277,29 @@
           </div>
         </section>
 
+        <section class="network-status" id="offline-status" role="status" aria-live="polite" hidden>
+          <span class="network-status-icon"><i data-lucide="wifi-off"></i></span>
+          <div>
+            <strong>You're offline</strong>
+            <span>Fleetline can keep showing cached information. Reconnect before making changes.</span>
+          </div>
+          <button class="button button-secondary" type="button" id="offline-retry">Try again</button>
+        </section>
+
+        <section class="network-status is-slow" id="slow-network-status" role="status" aria-live="polite" hidden>
+          <span class="network-status-icon"><i data-lucide="clock-3"></i></span>
+          <div>
+            <strong>Slow connection</strong>
+            <span>Still working. Your saved information will appear as soon as the server responds.</span>
+          </div>
+        </section>
+
+        <section class="fleet-loading" id="fleet-loading" aria-label="Loading fleet data" hidden>
+          <span class="skeleton-line skeleton-line-short"></span>
+          <span class="skeleton-line skeleton-line-wide"></span>
+          <span class="skeleton-line skeleton-line-wide"></span>
+        </section>
+
         <section class="data-error" id="data-error" hidden>
           <span class="data-error-icon"><i data-lucide="wifi-off"></i></span>
           <div class="data-error-copy">
@@ -864,7 +887,7 @@
           </div>
           <div class="admin-lock-banner" id="dashboard-lock-banner" hidden>
             <i data-lucide="lock"></i>
-            <span>Only admins can change these settings.</span>
+            <span>Only admins can change these settings. Ask an administrator if you need different access.</span>
           </div>
 
           <div class="settings-fieldset" id="dashboard-settings-fieldset">
@@ -969,7 +992,7 @@
           </div>
           <div class="admin-lock-banner" id="access-lock-banner" hidden>
             <i data-lucide="lock"></i>
-            <span>Only admins can manage user access.</span>
+            <span>Only admins can manage user access. Contact an administrator to request or remove access.</span>
           </div>
 
           <div class="access-notice">
@@ -1086,7 +1109,7 @@
 
           <div class="admin-lock-banner" id="audit-lock-banner" hidden>
             <i data-lucide="lock"></i>
-            <span>Only admins can view the audit log.</span>
+            <span>Only admins can view the audit log. Ask an administrator for audit access or a report.</span>
           </div>
 
           <div class="audit-toolbar">

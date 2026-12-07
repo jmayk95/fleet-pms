@@ -907,6 +907,75 @@ body[data-fleet-error="true"] #overview-charts,
 body[data-fleet-error="true"] #fleet-section,
 body[data-fleet-error="true"] #service-section { display: none !important; }
 
+/* ============ 26A. NETWORK + LOADING STATES ============ */
+.network-status {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  padding: 12px 14px;
+  border: 1px solid #f59e0b;
+  border-left-width: 4px;
+  border-radius: var(--r-md);
+  background: #fffbeb;
+  color: var(--text);
+}
+.network-status[hidden] { display: none; }
+.network-status-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #fff;
+  color: #b45309;
+}
+.network-status-icon svg { width: 18px; height: 18px; }
+.network-status > div { display: grid; flex: 1; gap: 2px; }
+.network-status strong { font-size: 13px; }
+.network-status div span { color: var(--text-soft); font-size: 12px; }
+.network-status.is-slow { border-color: var(--primary); background: var(--primary-soft); }
+.network-status.is-slow .network-status-icon { color: var(--primary); }
+.network-status .button { flex: 0 0 auto; }
+.fleet-loading {
+  display: grid;
+  gap: 10px;
+  margin-bottom: var(--sp-4);
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--panel);
+}
+.fleet-loading[hidden] { display: none; }
+.skeleton-line {
+  display: block;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--panel-3) 25%, var(--panel-2) 50%, var(--panel-3) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.25s ease-in-out infinite;
+}
+.skeleton-line-short { width: 22%; }
+.skeleton-line-wide { width: 68%; }
+@keyframes skeleton-shimmer { to { background-position: -200% 0; } }
+
+/* Inline, actionable empty-state recovery */
+.empty-state-action {
+  margin-top: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.empty-state-action:hover { border-color: var(--primary); background: var(--primary-soft); }
+
 /* Force the metrics, charts, and views to hide when the hidden attribute is applied */
 #metrics[hidden],
 #overview-charts[hidden],

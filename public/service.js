@@ -187,7 +187,8 @@ import { loadPdfLibraries } from './export-libs.js';
     if (empty) {
       empty.hidden = rows.length > 0;
       if (due.length === 0) empty.innerHTML = `🎉 All caught up — no vehicles are due in the next ${U().PMS_NEAR_DUE_DAYS} days.`;
-      else if (rows.length === 0) empty.innerHTML = `No service records match your search or filters.`;
+      else if (rows.length === 0) empty.innerHTML = `No service records match your search or filters.
+        <button type="button" class="empty-state-action" data-clear-service-search>Clear search</button>`;
     }
     updatePagination(currentPage, pageCount);
   }
@@ -323,6 +324,14 @@ import { loadPdfLibraries } from './export-libs.js';
         }, 150);
       });
     }
+    document.querySelector('#service-empty')?.addEventListener('click', e => {
+      if (!e.target.closest('[data-clear-service-search]')) return;
+      serviceSearchTerm = '';
+      const input = document.querySelector('#service-search');
+      if (input) input.value = '';
+      currentPage = 0;
+      renderTable();
+    });
     document.querySelector('#service-pagination')?.addEventListener('click', handlePaginationClick);
 
     /* Row click → dialog */
