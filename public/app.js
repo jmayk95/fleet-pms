@@ -457,29 +457,31 @@ function formatFleetTimestamp(timestamp) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(timestamp));
 }
 function renderFleetRefreshStatus() {
-  const status = document.querySelector('#fleet-refresh-status');
-  const title = document.querySelector('#fleet-refresh-title');
-  const message = document.querySelector('#fleet-refresh-message');
   const refresh = document.querySelector('#fleet-refresh');
-  const cancel = document.querySelector('#fleet-refresh-cancel');
-  if (!status || !title || !message || !refresh || !cancel) return;
-  status.hidden = !fleetDataAvailable || !lastFleetUpdatedAt;
-  status.dataset.state = fleetRefreshState;
+  const label = document.querySelector('#fleet-refresh-label');
+  if (!refresh || !label) return;
+  refresh.hidden = !fleetDataAvailable || !lastFleetUpdatedAt;
+  refresh.dataset.state = fleetRefreshState;
   const updatedAt = lastFleetUpdatedAt ? formatFleetTimestamp(lastFleetUpdatedAt) : '';
+  const updatedTime = lastFleetUpdatedAt
+    ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(lastFleetUpdatedAt))
+    : '';
   const statusText = {
-    refreshing: ['Refreshing fleet data', `Still waiting for the server. Last updated ${updatedAt}.`],
-    stale: ['Saved fleet data', `This data may be out of date. Last updated ${updatedAt}.`],
-    cancelled: ['Refresh cancelled', `Showing data last updated ${updatedAt}.`],
-    error: ['Refresh failed', `Could not refresh${fleetRefreshErrorMessage ? `: ${fleetRefreshErrorMessage}` : ''}. Showing data last updated ${updatedAt}.`],
-    idle: ['Fleet data', `Last updated ${updatedAt}.`]
-  }[fleetRefreshState] || ['Fleet data', `Last updated ${updatedAt}.`];
-  title.textContent = statusText[0];
-  message.textContent = statusText[1];
-  refresh.hidden = fleetRefreshState === 'refreshing';
-  cancel.hidden = fleetRefreshState !== 'refreshing';
+    refreshing: ['Refreshing…', 'Fleet data is refreshing. Click to cancel.'],
+    stale: [`Stale · ${updatedTime}`, `Fleet data may be out of date. Last updated ${updatedAt}. Click to refresh.`],
+    cancelled: [`Cancelled · ${updatedTime}`, `Refresh cancelled. Data was last updated ${updatedAt}. Click to refresh.`],
+    error: [`Refresh failed · ${updatedTime}`, `Could not refresh${fleetRefreshErrorMessage ? `: ${fleetRefreshErrorMessage}` : ''}. Showing data last updated ${updatedAt}. Click to retry.`],
+    idle: [`Updated ${updatedTime}`, `Last updated ${updatedAt}. Click to refresh.`]
+  }[fleetRefreshState] || [`Updated ${updatedTime}`, `Last updated ${updatedAt}. Click to refresh.`];
+  label.textContent = statusText[0];
+  refresh.title = statusText[1];
+  refresh.setAttribute('aria-label', statusText[1]);
 }
 async function refreshFleetManually() {
-  if (activeFleetRefreshController) return;
+  if (activeFleetRefreshController) {
+    activeFleetRefreshController.abort();
+    return;
+  }
   const controller = new AbortController();
   activeFleetRefreshController = controller;
   fleetRefreshState = 'refreshing';
@@ -581,9 +583,6 @@ async function retryAuxiliaryData(source) {
 }
 
 document.querySelector('#fleet-refresh')?.addEventListener('click', refreshFleetManually);
-document.querySelector('#fleet-refresh-cancel')?.addEventListener('click', () => {
-  activeFleetRefreshController?.abort();
-});
 document.querySelector('#history-retry')?.addEventListener('click', () => retryAuxiliaryData('history'));
 document.querySelector('#service-log-retry')?.addEventListener('click', () => retryAuxiliaryData('serviceLog'));
 function getServiceLogForVehicle(vehicleIdOrVin, vin, plate) {

@@ -985,11 +985,31 @@ body[data-fleet-error="true"] #service-section { display: none !important; }
 .network-status.is-slow .network-status-icon { color: var(--primary); }
 .network-status.is-retrying { border-color: var(--primary); background: var(--primary-soft); }
 .network-status.is-retrying .network-status-icon { color: var(--primary); }
-.fleet-refresh-status[data-state="error"] { border-color: var(--red); background: var(--red-soft); }
-.fleet-refresh-status[data-state="error"] .network-status-icon { color: var(--red); }
-.fleet-refresh-status[data-state="stale"] { border-color: #f59e0b; background: #fffbeb; }
-.fleet-refresh-status[data-state="stale"] .network-status-icon { color: #b45309; }
 .network-status .button { flex: 0 0 auto; }
+.fleet-refresh-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text-soft);
+  background: var(--panel);
+  font: inherit;
+  font-size: 11px;
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fleet-refresh-button[hidden] { display: none; }
+.fleet-refresh-button svg { width: 14px; height: 14px; flex: 0 0 auto; }
+.fleet-refresh-button:hover { border-color: var(--border-strong); background: var(--panel-2); color: var(--text); }
+.fleet-refresh-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.fleet-refresh-button[data-state="stale"] { border-color: #f59e0b; color: #b45309; background: #fffbeb; }
+.fleet-refresh-button[data-state="error"] { border-color: var(--red); color: var(--red); background: var(--red-soft); }
+.fleet-refresh-button[data-state="refreshing"] svg { animation: fleet-refresh-spin 1s linear infinite; }
+@keyframes fleet-refresh-spin { to { transform: rotate(360deg); } }
 .section-load-status { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid #f59e0b; border-left-width: 3px; border-radius: var(--r-sm); background: #fffbeb; color: var(--text-soft); font-size: 11px; line-height: 1.4; }
 .section-load-status[hidden] { display: none; }
 .section-retry { flex: 0 0 auto; padding: 5px 9px; border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--primary); background: var(--panel); font: inherit; font-weight: var(--fw-bold); cursor: pointer; }

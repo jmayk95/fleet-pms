@@ -231,6 +231,11 @@
               <i data-lucide="plus"></i> Add vehicle
             </button>
 
+            <button class="fleet-refresh-button" id="fleet-refresh" type="button" aria-live="polite" hidden>
+              <i data-lucide="rotate-cw"></i>
+              <span id="fleet-refresh-label">Updated</span>
+            </button>
+
             <div class="live-clock" id="live-clock" hidden>
               <i data-lucide="clock"></i>
               <span class="live-clock-time" id="live-clock-time">--:--:--</span>
@@ -297,13 +302,6 @@
         <section class="network-status is-retrying" id="request-retry-status" role="status" aria-live="polite" hidden>
           <span class="network-status-icon"><i data-lucide="rotate-cw"></i></span>
           <div><strong>Connection interrupted</strong><span id="request-retry-message"></span></div>
-        </section>
-
-        <section class="network-status fleet-refresh-status" id="fleet-refresh-status" role="status" aria-live="polite" hidden>
-          <span class="network-status-icon"><i data-lucide="clock-3"></i></span>
-          <div><strong id="fleet-refresh-title">Fleet data</strong><span id="fleet-refresh-message"></span></div>
-          <button class="button button-secondary" type="button" id="fleet-refresh">Refresh</button>
-          <button class="button button-secondary" type="button" id="fleet-refresh-cancel" hidden>Cancel</button>
         </section>
 
         <section class="fleet-loading" id="fleet-loading" aria-label="Loading fleet data" hidden>
