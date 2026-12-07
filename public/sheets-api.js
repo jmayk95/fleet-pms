@@ -6,21 +6,33 @@ export function createSheetsApi({
   getSessionToken,
   onSessionExpired,
   showProgress,
-  hideProgress
+  hideProgress,
+  onRetry
 }) {
-  async function fetchWithRetry(requestUrl, options = {}, { retries = 1, timeoutMs = FETCH_TIMEOUT_MS } = {}) {
+  async function fetchWithRetry(requestUrl, options = {}, { retries = 1, timeoutMs = FETCH_TIMEOUT_MS, signal, action } = {}) {
     let lastError = null;
     for (let attempt = 0; attempt <= retries; attempt++) {
+      if (signal?.aborted) {
+        const error = new Error('Request cancelled.');
+        error.name = 'AbortError';
+        throw error;
+      }
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const abortRequest = () => controller.abort();
+      signal?.addEventListener('abort', abortRequest, { once: true });
       try {
         const response = await fetch(requestUrl, { ...options, signal: controller.signal });
         clearTimeout(timer);
+        signal?.removeEventListener('abort', abortRequest);
         return response;
       } catch (error) {
         clearTimeout(timer);
+        signal?.removeEventListener('abort', abortRequest);
         lastError = error;
         if ((error.name !== 'AbortError' && error.name !== 'TypeError') || attempt === retries) break;
+        if (signal?.aborted) break;
+        onRetry?.({ action, attempt: attempt + 1, retries, delayMs: FETCH_RETRY_DELAY_MS });
         await new Promise(resolve => setTimeout(resolve, FETCH_RETRY_DELAY_MS));
       }
     }
@@ -34,7 +46,7 @@ export function createSheetsApi({
     }
   }
 
-  async function sheetsGet(action, params = {}) {
+  async function sheetsGet(action, params = {}, requestOptions = {}) {
     validateAction('sheetsGet', action);
     const token = getSessionToken();
     let baseAction = String(action);
@@ -51,7 +63,10 @@ export function createSheetsApi({
     const requestUrl = `${url}?${query.toString()}${extraParams}`;
     showProgress();
     try {
-      const response = await fetchWithRetry(requestUrl, { method: 'GET' });
+      const response = await fetchWithRetry(requestUrl, { method: 'GET' }, {
+        signal: requestOptions.signal,
+        action: baseAction
+      });
       if (!response.ok) throw new Error(`GET ${baseAction} failed: ${response.status}`);
       const json = await response.json();
       if (!json.ok) {
@@ -60,7 +75,12 @@ export function createSheetsApi({
       }
       return json;
     } catch (error) {
-      if (error.name === 'AbortError') throw new Error('Request timed out. Check your connection and try again.');
+      if (error.name === 'AbortError') {
+        const message = requestOptions.signal?.aborted
+          ? 'Request cancelled.'
+          : 'Request timed out. It is taking longer than expected. Try again.';
+        throw new Error(message);
+      }
       throw error;
     } finally {
       hideProgress();
@@ -76,7 +96,7 @@ export function createSheetsApi({
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action, sessionToken: token, ...payload })
-      });
+      }, { action });
       if (!response.ok) throw new Error(`POST ${action} failed: ${response.status}`);
       const json = await response.json();
       if (!json.ok) {
@@ -85,7 +105,7 @@ export function createSheetsApi({
       }
       return json;
     } catch (error) {
-      if (error.name === 'AbortError') throw new Error('Request timed out. Check your connection and try again.');
+      if (error.name === 'AbortError') throw new Error('Request timed out. It is taking longer than expected. Try again.');
       throw error;
     } finally {
       hideProgress();

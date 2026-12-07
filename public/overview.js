@@ -26,6 +26,27 @@
 
   function init(options) {
     ctx = options || {};
+    const metricFilters = [
+      ['.metric-overdue', 'Overdue'],
+      ['.metric-upcoming', 'Due Soon']
+    ];
+    metricFilters.forEach(([selector, status]) => {
+      const card = document.querySelector(selector);
+      if (!card) return;
+      card.tabIndex = 0;
+      card.setAttribute('role', 'link');
+      card.setAttribute('aria-label', `View ${status.toLowerCase()} vehicles`);
+      card.addEventListener('click', () => ctx.focusPmStatus?.(status));
+      card.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        ctx.focusPmStatus?.(status);
+      });
+    });
+    document.getElementById('chart-status-actions')?.addEventListener('click', event => {
+      const button = event.target.closest('button[data-pm-status]');
+      if (button && !button.disabled) ctx.focusPmStatus?.(button.dataset.pmStatus);
+    });
   }
 
   /* ---------- Aggregation helpers ---------- */
@@ -181,6 +202,22 @@
     if (centerVal) centerVal.textContent = formatNum(total);
     if (centerCap) centerCap.textContent = 'vehicles';
 
+    const statuses = [
+      { key: 'complete', label: 'Complete' },
+      { key: 'on-track', label: 'On Track' },
+      { key: 'due-soon', label: 'Due Soon' },
+      { key: 'overdue', label: 'Overdue' }
+    ];
+    const statusActions = document.getElementById('chart-status-actions');
+    statusActions?.querySelectorAll('button[data-pm-status]').forEach(button => {
+      const status = statuses.find(item => item.label === button.dataset.pmStatus);
+      const count = status ? counts[status.key] : 0;
+      const countEl = button.querySelector('strong');
+      if (countEl) countEl.textContent = formatNum(count);
+      button.disabled = count === 0;
+      button.setAttribute('aria-label', `View ${count} ${button.dataset.pmStatus.toLowerCase()} vehicles`);
+    });
+
     updateChart('statusMix', canvas, {
       type: 'doughnut',
       data: {
@@ -194,7 +231,15 @@
       },
       options: {
         cutout: '68%',
-        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, padding: 12, font: { size: 11 } } } }
+        onClick: (_event, elements) => {
+          if (!elements.length) return;
+          const label = ['Complete', 'On Track', 'Due Soon', 'Overdue'][elements[0].index];
+          if (label) ctx.focusPmStatus?.(label);
+        },
+        onHover: (event, elements) => {
+          if (event.native?.target) event.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+        },
+        plugins: { legend: { display: false } }
       }
     });
   }
@@ -204,47 +249,51 @@
     if (!list) return;
 
     const attention = vehicles
-      .filter(v => v.fleetStatus !== 'Retired' && bucketOf(v) === 'overdue')
-      .map(v => {
-        const km = Number(v.threshold) - Number(v.odometer);
-        const days = daysUntil(v.dueDate);
-        return { v, km, days, severity: Math.min(km, days !== null ? days : 0) };
+      .filter(v => v.fleetStatus !== 'Retired' && ['overdue', 'due-soon'].includes(bucketOf(v)))
+      .map(v => ({
+        v,
+        bucket: bucketOf(v),
+        km: v.threshold !== '' && v.threshold != null && v.odometer !== '' && v.odometer != null
+          ? Number(v.threshold) - Number(v.odometer)
+          : null,
+        days: daysUntil(v.dueDate)
+      }))
+      .sort((a, b) => {
+        const statusOrder = Number(a.bucket !== 'overdue') - Number(b.bucket !== 'overdue');
+        if (statusOrder) return statusOrder;
+        if (a.days !== null && b.days !== null && a.days !== b.days) return a.days - b.days;
+        return (a.km ?? Number.POSITIVE_INFINITY) - (b.km ?? Number.POSITIVE_INFINITY);
       })
-      .sort((a, b) => a.severity - b.severity)
       .slice(0, 5);
 
     if (!attention.length) {
-      list.innerHTML = '<li class="attention-empty"><i data-lucide="check-circle-2"></i> No overdue vehicles — nice work!</li>';
+      list.innerHTML = '<li class="attention-empty"><i data-lucide="check-circle-2"></i> No overdue or upcoming vehicles — nice work!</li>';
       return;
     }
 
-    list.innerHTML = attention.map(({ v, days }) => {
-      const badges = [];
-      
-      // Only show Days Overdue Badge
-      if (days !== null && days < 0) {
-        const daysOver = Math.abs(days);
-        const dayLabel = daysOver === 1 ? 'day' : 'days';
-        badges.push(`<span class="attention-badge is-red">${daysOver} ${dayLabel} overdue</span>`);
-      } else {
-        // Fallback if days is null but it's overdue by km
-        badges.push(`<span class="attention-badge is-red">Overdue</span>`);
-      }
-
-      // Due Target String
+    list.innerHTML = attention.map(({ v, bucket, km, days }) => {
+      const overdue = bucket === 'overdue';
+      const dateLabel = days === null ? '' : days < 0
+        ? `${Math.abs(days)} day${Math.abs(days) === 1 ? '' : 's'} overdue`
+        : days === 0 ? 'Due today' : `Due in ${days} day${days === 1 ? '' : 's'}`;
+      const kmLabel = km !== null && Number.isFinite(km)
+        ? `${formatNum(Math.abs(km))} km ${km < 0 ? 'past due' : 'remaining'}`
+        : '';
+      const badgeLabel = overdue
+        ? days !== null && days < 0 ? dateLabel : km < 0 ? kmLabel : 'Overdue'
+        : dateLabel || kmLabel || 'Due soon';
       const targetStr = `${v.nextMilestone || 'Service'} · ${formatNum(v.threshold)} km`;
-
-      return `<li><button class="attention-row" type="button" data-vehicle-id="${v.id}">
+      const escape = window.FleetUtils.escapeHtml;
+      return `<li><button class="attention-row ${overdue ? 'is-overdue' : 'is-due-soon'}" type="button" data-vehicle-id="${escape(v.id)}" aria-label="${escape(`${overdue ? 'Overdue' : 'Due soon'}: ${v.model || 'Vehicle'}, ${v.customer || 'Unknown'}. ${badgeLabel}`)}">
         <span class="attention-dot"></span>
-        
         <div class="attention-main-single">
-          <span class="attention-customer">${v.customer || 'Unknown'}</span>
-          <strong class="attention-plate">${v.plate || v.model || '—'}</strong>
-          <span class="attention-target">Due at ${targetStr}</span>
+          <span class="attention-customer">${escape(v.customer || 'Unknown')}</span>
+          <strong class="attention-plate">${escape(v.plate || v.model || '—')}</strong>
+          <span class="attention-target">Due at ${escape(targetStr)}</span>
         </div>
-
         <div class="attention-badges">
-          ${badges.join('')}
+          <span class="attention-badge ${overdue ? 'is-red' : 'is-orange'}">${escape(badgeLabel)}</span>
+          ${dateLabel && kmLabel ? `<span class="attention-badge ${overdue ? 'is-red' : 'is-orange'}">${escape(kmLabel)}</span>` : ''}
         </div>
       </button></li>`;
     }).join('');
@@ -257,7 +306,7 @@
     });
   }
 
-  function renderRecentActivity(serviceLog) {
+  function renderRecentActivity(serviceLog, failed = false) {
     const list = document.getElementById('recent-activity-list');
     if (!list) return;
 
@@ -267,7 +316,7 @@
       .slice(0, 8);
 
     if (!recent.length) {
-      list.innerHTML = '<li class="attention-empty"><i data-lucide="inbox"></i> No services logged yet.</li>';
+      list.innerHTML = `<li class="attention-empty"><i data-lucide="inbox"></i> ${failed ? 'Recent service activity is unavailable.' : 'No services logged yet.'}</li>`;
       return;
     }
 
@@ -300,7 +349,7 @@
     return `${Math.floor(hr / 24)}d ago`;
   }
 
-  function renderTrendChart(history) {
+  function renderTrendChart(history, failed = false) {
     const canvas = document.getElementById('fleet-trend-chart');
     if (!canvas) return;
     const empty = canvas.parentElement.querySelector('.chart-empty');
@@ -311,8 +360,15 @@
 
     if (sorted.length < 2) {
       canvas.hidden = true;
-      if (empty) empty.hidden = false;
-      else canvas.insertAdjacentHTML('afterend', '<div class="chart-empty">Not enough history yet — check back in a few days.</div>');
+      const emptyMessage = failed
+        ? 'Trend history is unavailable.'
+        : 'Not enough history yet — check back in a few days.';
+      if (empty) {
+        empty.textContent = emptyMessage;
+        empty.hidden = false;
+      } else {
+        canvas.insertAdjacentHTML('afterend', `<div class="chart-empty">${emptyMessage}</div>`);
+      }
       return;
     }
     canvas.hidden = false;
@@ -367,12 +423,14 @@
     const vehicles = ctx.getVehicles() || [];
     const history = ctx.getHistory ? ctx.getHistory() : [];
     const serviceLog = ctx.getServiceLog ? ctx.getServiceLog() : [];
+    const historyFailed = ctx.getHistoryLoadFailed ? ctx.getHistoryLoadFailed() : false;
+    const serviceLogFailed = ctx.getServiceLogLoadFailed ? ctx.getServiceLogLoadFailed() : false;
 
     renderMetrics(vehicles);
     renderStatusMix(vehicles);
     renderAttentionList(vehicles);
-    renderRecentActivity(serviceLog);
-    renderTrendChart(history);
+    renderRecentActivity(serviceLog, serviceLogFailed);
+    renderTrendChart(history, historyFailed);
 
   }
 

@@ -28,6 +28,13 @@
   box-shadow: var(--elev-2);
   border-color: var(--border-strong);
 }
+.metric-overdue,
+.metric-upcoming { cursor: pointer; }
+.metric-overdue:focus-visible,
+.metric-upcoming:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
 
 .metric-health-hero {
   display: flex;
@@ -240,6 +247,34 @@
   text-transform: uppercase;
   margin-top: 3px;
 }
+.chart-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px 12px;
+  padding-top: 5px;
+}
+.chart-status-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  color: var(--text-soft);
+  background: transparent;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+.chart-status-actions button:hover:not(:disabled) { color: var(--primary-dark); background: var(--primary-soft); }
+.chart-status-actions button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.chart-status-actions button:disabled { opacity: 0.5; cursor: default; }
+.chart-status-actions strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.chart-status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+.chart-status-dot.is-on-track { background: #0084c9; }
+.chart-status-dot.is-due-soon { background: #f38020; }
+.chart-status-dot.is-overdue { background: #e42926; }
 
 /* ============================================================
    LISTS (Attention needed & Recent completions)
@@ -278,6 +313,10 @@
 .attention-row:hover { 
   border-color: var(--red); 
   background: var(--red-soft); 
+}
+.attention-row.is-due-soon:hover {
+  border-color: #f38020;
+  background: #fff7ed;
 }
 
 /* Left side: Plate + Milestone + Odo */
@@ -339,6 +378,10 @@
 .attention-badge.is-red {
   background: var(--red-soft);
   color: var(--red);
+}
+.attention-badge.is-orange {
+  background: #fff1e6;
+  color: #b45309;
 }
 /* Activity Items */
 .activity-row {

@@ -429,6 +429,18 @@ function vehicleRow(v) {
     });
   }
 
+  function filterByPmStatus(status) {
+    const allowedStatuses = ['Complete', 'On Track', 'Due Soon', 'Overdue'];
+    if (!allowedStatuses.includes(status)) return;
+    searchTerm = '';
+    advancedFilters = { model: '', customer: '', depot: '', fleetStatus: '', pmStatus: status };
+    currentPage = 0;
+    selectedVehicleIds.clear();
+    const input = document.querySelector('#vehicle-search');
+    if (input) input.value = '';
+    render();
+  }
+
   /* ---------- INIT ---------- */
   function init(options = {}) {
     deps = { ...deps, ...options };
@@ -575,6 +587,7 @@ function vehicleRow(v) {
     render,
     clearBulkSelection,
     focusVehicle,
+    filterByPmStatus,
     exportCsv,
     exportBrandedPdf
   };

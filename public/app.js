@@ -105,6 +105,13 @@ let checklistState = new Map();
 let checklistNotes = new Map();
 let historyData = [];
 let fleetLoadFailed = false;
+let fleetDataAvailable = false;
+let lastFleetUpdatedAt = null;
+let fleetRefreshState = 'idle';
+let activeFleetRefreshController = null;
+let fleetRefreshErrorMessage = '';
+let historyLoadFailed = false;
+let serviceLogLoadFailed = false;
 let writeInFlight = false;
 const VEHICLE_DRAFT_KEY = 'fleetline-vehicle-draft-v1';
 
@@ -166,6 +173,7 @@ let progressEl = null;
 let progressTimers = [];
 let slowNetworkTimer = null;
 let progressRequests = 0;
+let retryCountdownTimer = null;
 function getProgressEl() {
   if (progressEl) return progressEl;
   progressEl = document.createElement('div');
@@ -186,6 +194,27 @@ function showProgress() {
     if (loading) loading.hidden = false;
   }, 4000);
 }
+function showRetryNotice({ action, attempt, retries, delayMs }) {
+  const status = document.querySelector('#request-retry-status');
+  const message = document.querySelector('#request-retry-message');
+  if (!status || !message) return;
+  clearInterval(retryCountdownTimer);
+  const retryAt = Date.now() + delayMs;
+  const update = () => {
+    const seconds = Math.ceil((retryAt - Date.now()) / 1000);
+    const retry = `${action} (attempt ${attempt} of ${retries})`;
+    message.textContent = seconds > 0
+      ? `Retrying ${retry} in ${seconds} second${seconds === 1 ? '' : 's'}…`
+      : `Retrying ${retry}…`;
+    status.hidden = false;
+    if (seconds <= 0) {
+      clearInterval(retryCountdownTimer);
+      retryCountdownTimer = null;
+    }
+  };
+  update();
+  retryCountdownTimer = setInterval(update, 100);
+}
 function hideProgress() {
   progressRequests = Math.max(0, progressRequests - 1);
   if (progressRequests > 0) return;
@@ -196,6 +225,10 @@ function hideProgress() {
   const loading = document.querySelector('#fleet-loading');
   if (slow) slow.hidden = true;
   if (loading) loading.hidden = true;
+  const retryStatus = document.querySelector('#request-retry-status');
+  if (retryStatus) retryStatus.hidden = true;
+  clearInterval(retryCountdownTimer);
+  retryCountdownTimer = null;
   progressTimers.forEach(t => clearTimeout(t));
   progressTimers = [setTimeout(() => el.classList.remove('is-done'), 400)];
 }
@@ -237,7 +270,8 @@ const { sheetsGet, sheetsPost } = createSheetsApi({
   getSessionToken: () => localStorage.getItem(SESSION_TOKEN_KEY) || '',
   onSessionExpired: handleSessionExpired,
   showProgress,
-  hideProgress
+  hideProgress,
+  onRetry: showRetryNotice
 });
 
 let refreshDebounceTimer = null;
@@ -262,8 +296,7 @@ function readCache() {
     if (!raw) return null;
     const p = JSON.parse(raw);
     if (!p || !Array.isArray(p.data) || typeof p.timestamp !== 'number') return null;
-    if (Date.now() - p.timestamp > CACHE_TTL_MS) return null;
-    return p.data;
+    return p;
   } catch { return null; }
 }
 function writeCache(data) { try { localStorage.setItem(VEHICLES_CACHE_KEY, JSON.stringify({ timestamp: Date.now(), data })); } catch {} }
@@ -273,15 +306,42 @@ async function loadVehiclesFromSheets(opts = {}) {
   const { force = false } = opts;
   if (!force) {
     const cached = readCache();
-    if (cached) { fleetLoadFailed = false; applyFleetErrorState(); refreshVehiclesInBackground(); return cached.map(normalizeVehicle); }
+    if (cached) {
+      fleetDataAvailable = true;
+      lastFleetUpdatedAt = cached.timestamp;
+      fleetLoadFailed = false;
+      fleetRefreshState = Date.now() - cached.timestamp > CACHE_TTL_MS ? 'stale' : 'idle';
+      applyFleetErrorState();
+      refreshVehiclesInBackground();
+      return cached.data.map(normalizeVehicle);
+    }
   }
   try {
     const { vehicles: rows } = await sheetsGet('vehicles');
-    writeCache(rows); fleetLoadFailed = false; applyFleetErrorState();
+    writeCache(rows);
+    fleetDataAvailable = true;
+    lastFleetUpdatedAt = Date.now();
+    fleetLoadFailed = false;
+    fleetRefreshState = 'idle';
+    fleetRefreshErrorMessage = '';
+    applyFleetErrorState();
     return rows.map(normalizeVehicle);
   } catch (err) {
     console.error('[Fleetline] Failed to load vehicles:', err);
-    fleetLoadFailed = true; applyFleetErrorState(err.message || 'Could not reach the server.');
+    const cached = readCache();
+    if (cached) {
+      fleetDataAvailable = true;
+      lastFleetUpdatedAt = cached.timestamp;
+      fleetRefreshState = 'error';
+      fleetRefreshErrorMessage = err.message || 'Could not reach the server.';
+      fleetLoadFailed = false;
+      applyFleetErrorState();
+      return cached.data.map(normalizeVehicle);
+    }
+    fleetDataAvailable = false;
+    fleetRefreshState = 'error';
+    fleetLoadFailed = true;
+    applyFleetErrorState(err.message || 'Could not reach the server.');
     return [];
   }
 }
@@ -290,9 +350,26 @@ function refreshVehiclesInBackground() {
   if (anyDialogOpen()) return;
   sheetsGet('vehicles').then(({ vehicles: rows }) => {
     if (writeInFlight || anyDialogOpen()) return;
-    writeCache(rows); vehicles = rows.map(normalizeVehicle);
-    fleetLoadFailed = false; applyFleetErrorState(); render();
-  }).catch(err => console.warn('[Fleetline] Background refresh failed:', err));
+    writeCache(rows);
+    vehicles = rows.map(normalizeVehicle);
+    fleetDataAvailable = true;
+    lastFleetUpdatedAt = Date.now();
+    fleetLoadFailed = false;
+    fleetRefreshState = 'idle';
+    fleetRefreshErrorMessage = '';
+    applyFleetErrorState();
+    render();
+  }).catch(err => {
+    console.warn('[Fleetline] Background refresh failed:', err);
+    fleetRefreshState = 'error';
+    fleetRefreshErrorMessage = err.message || 'Could not reach the server.';
+    if (!fleetDataAvailable) {
+      fleetLoadFailed = true;
+      applyFleetErrorState(fleetRefreshErrorMessage);
+    } else {
+      applyFleetErrorState();
+    }
+  });
 }
 function anyDialogOpen() {
   return Array.from(document.querySelectorAll('dialog')).some(d => d.open);
@@ -302,14 +379,75 @@ function applyFleetErrorState(message) {
   const msgEl = document.querySelector('#data-error-message');
   if (banner) banner.hidden = !fleetLoadFailed;
   if (msgEl && message) msgEl.textContent = message;
-  document.body.dataset.fleetError = String(!!fleetLoadFailed);
+  document.body.dataset.fleetError = String(!!fleetLoadFailed && !fleetDataAvailable);
+  renderFleetRefreshStatus();
+}
+function formatFleetTimestamp(timestamp) {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(timestamp));
+}
+function renderFleetRefreshStatus() {
+  const status = document.querySelector('#fleet-refresh-status');
+  const title = document.querySelector('#fleet-refresh-title');
+  const message = document.querySelector('#fleet-refresh-message');
+  const refresh = document.querySelector('#fleet-refresh');
+  const cancel = document.querySelector('#fleet-refresh-cancel');
+  if (!status || !title || !message || !refresh || !cancel) return;
+  status.hidden = !fleetDataAvailable || !lastFleetUpdatedAt;
+  status.dataset.state = fleetRefreshState;
+  const updatedAt = lastFleetUpdatedAt ? formatFleetTimestamp(lastFleetUpdatedAt) : '';
+  const statusText = {
+    refreshing: ['Refreshing fleet data', `Still waiting for the server. Last updated ${updatedAt}.`],
+    stale: ['Saved fleet data', `This data may be out of date. Last updated ${updatedAt}.`],
+    cancelled: ['Refresh cancelled', `Showing data last updated ${updatedAt}.`],
+    error: ['Refresh failed', `Could not refresh${fleetRefreshErrorMessage ? `: ${fleetRefreshErrorMessage}` : ''}. Showing data last updated ${updatedAt}.`],
+    idle: ['Fleet data', `Last updated ${updatedAt}.`]
+  }[fleetRefreshState] || ['Fleet data', `Last updated ${updatedAt}.`];
+  title.textContent = statusText[0];
+  message.textContent = statusText[1];
+  refresh.hidden = fleetRefreshState === 'refreshing';
+  cancel.hidden = fleetRefreshState !== 'refreshing';
+}
+async function refreshFleetManually() {
+  if (activeFleetRefreshController) return;
+  const controller = new AbortController();
+  activeFleetRefreshController = controller;
+  fleetRefreshState = 'refreshing';
+  renderFleetRefreshStatus();
+  try {
+    const { vehicles: rows } = await sheetsGet('vehicles', {}, { signal: controller.signal });
+    writeCache(rows);
+    vehicles = rows.map(normalizeVehicle);
+    fleetDataAvailable = true;
+    lastFleetUpdatedAt = Date.now();
+    fleetLoadFailed = false;
+    fleetRefreshState = 'idle';
+    fleetRefreshErrorMessage = '';
+    applyFleetErrorState();
+    render();
+    showToast('Fleet data refreshed');
+  } catch (err) {
+    if (controller.signal.aborted) {
+      fleetRefreshState = 'cancelled';
+    } else {
+      fleetRefreshState = 'error';
+      fleetRefreshErrorMessage = err.message || 'Could not reach the server.';
+      if (!fleetDataAvailable) {
+        fleetLoadFailed = true;
+        applyFleetErrorState(fleetRefreshErrorMessage);
+      } else {
+        applyFleetErrorState();
+      }
+    }
+  } finally {
+    if (activeFleetRefreshController === controller) activeFleetRefreshController = null;
+    renderFleetRefreshStatus();
+  }
 }
 async function retryFleetLoad() {
   const retryBtn = document.querySelector('#data-error-retry');
   if (retryBtn) { retryBtn.disabled = true; retryBtn.innerHTML = '<i data-lucide="loader-2"></i> Retrying…'; }
   if (window.lucide) window.lucide.createIcons();
   try {
-    invalidateCache();
     vehicles = await loadVehiclesFromSheets({ force: true });
     await loadHistory(); await loadServiceLog();
     render();
@@ -322,20 +460,61 @@ async function retryFleetLoad() {
 
 /* ============ HISTORY / SERVICE LOG ============ */
 async function loadHistory() {
-  try { const { history } = await sheetsGet('history'); historyData = Array.isArray(history) ? history : []; }
-  catch (err) { console.warn('[Fleetline] Could not load history:', err); historyData = []; }
+  try {
+    const { history } = await sheetsGet('history');
+    historyData = Array.isArray(history) ? history : [];
+    historyLoadFailed = false;
+  } catch (err) {
+    console.warn('[Fleetline] Could not load history:', err);
+    historyLoadFailed = true;
+  }
+  renderAuxiliaryLoadStates();
 }
 async function loadServiceLog() {
   try {
     const { entries } = await sheetsGet('serviceLog');
     serviceLog = Array.isArray(entries) ? entries : [];
     serviceLogIndex = buildServiceLogIndex(serviceLog);
+    serviceLogLoadFailed = false;
   } catch (err) {
     console.warn('[Fleetline] Could not load service log:', err);
-    serviceLog = [];
-    serviceLogIndex = buildServiceLogIndex(serviceLog);
+    serviceLogLoadFailed = true;
+  }
+  renderAuxiliaryLoadStates();
+}
+function renderAuxiliaryLoadStates() {
+  const historyStatus = document.querySelector('#history-load-status');
+  const serviceLogStatus = document.querySelector('#service-log-load-status');
+  if (historyStatus) historyStatus.hidden = !historyLoadFailed;
+  if (serviceLogStatus) serviceLogStatus.hidden = !serviceLogLoadFailed;
+}
+async function retryAuxiliaryData(source) {
+  const button = document.querySelector(source === 'history' ? '#history-retry' : '#service-log-retry');
+  if (!button) return;
+  const originalText = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Retrying…';
+  try {
+    if (source === 'history') await loadHistory();
+    else await loadServiceLog();
+    const failed = source === 'history' ? historyLoadFailed : serviceLogLoadFailed;
+    if (failed) showErrorToast(`Couldn't reload ${source === 'history' ? 'fleet trend history' : 'service activity'}.`);
+    else {
+      render();
+      showToast(`${source === 'history' ? 'Fleet trend history' : 'Service activity'} loaded`);
+    }
+  } finally {
+    button.disabled = false;
+    button.textContent = originalText;
   }
 }
+
+document.querySelector('#fleet-refresh')?.addEventListener('click', refreshFleetManually);
+document.querySelector('#fleet-refresh-cancel')?.addEventListener('click', () => {
+  activeFleetRefreshController?.abort();
+});
+document.querySelector('#history-retry')?.addEventListener('click', () => retryAuxiliaryData('history'));
+document.querySelector('#service-log-retry')?.addEventListener('click', () => retryAuxiliaryData('serviceLog'));
 function getServiceLogForVehicle(vehicleIdOrVin, vin, plate) {
   return getIndexedServiceLogs(serviceLogIndex, vehicleIdOrVin, vin, plate);
 }
@@ -936,8 +1115,27 @@ function applyRoleGating() {
   if (dashFieldset) dashFieldset.classList.toggle('is-locked', !admin);
   if (dashBanner) dashBanner.hidden = admin;
   if (accessBanner) accessBanner.hidden = admin;
-  if (accessForm) accessForm.querySelectorAll('input, select, button').forEach(el => { el.disabled = !admin; });
-  if (accessRows) accessRows.querySelectorAll('button').forEach(el => { el.disabled = !admin; });
+  const setControlAccess = (control, locked, message, bannerId) => {
+    control.disabled = locked;
+    if (locked) {
+      control.title = message;
+      control.setAttribute('aria-describedby', bannerId);
+      if (control.parentElement) control.parentElement.title = message;
+    } else {
+      if (control.title === message) control.removeAttribute('title');
+      if (control.getAttribute('aria-describedby') === bannerId) control.removeAttribute('aria-describedby');
+      if (control.parentElement?.title === message) control.parentElement.removeAttribute('title');
+    }
+  };
+  dashFieldset?.querySelectorAll('input, select, button').forEach(control => {
+    setControlAccess(control, !admin, 'Only admins can change dashboard settings.', 'dashboard-lock-banner');
+  });
+  accessForm?.querySelectorAll('input, select, button').forEach(control => {
+    setControlAccess(control, !admin, 'Only admins can manage user access.', 'access-lock-banner');
+  });
+  accessRows?.querySelectorAll('button').forEach(control => {
+    setControlAccess(control, !admin, 'Only admins can manage user access.', 'access-lock-banner');
+  });
 }
 async function bootAfterLogin() {
   const loading = document.querySelector('#fleet-loading');
@@ -2089,14 +2287,21 @@ function renderAccessAccounts() {
   if (!tbody) return;
   tbody.innerHTML = accessAccounts.map((a, i) => {
     const isPrimary = a.isPrimary || a.email === DEFAULT_ADMIN_EMAIL;
-    const disabled = !isAdmin() ? 'disabled' : '';
+    const locked = !isAdmin();
+    const disabled = locked ? 'disabled' : '';
+    const resetTitle = locked
+      ? 'Reset password. Only admins can manage user access.'
+      : 'Reset password';
+    const removeTitle = locked
+      ? 'Remove account. Only admins can manage user access.'
+      : 'Remove';
     return `<tr>
       <td class="access-email">${escapeHtml(a.email)}${isPrimary ? ' <span style="color:var(--primary);font-size:10px;font-weight:700">· PRIMARY</span>' : ''}</td>
       <td><span class="role-badge ${roleBadgeClass(a.role)}">${escapeHtml(a.role)}</span></td>
       <td>${escapeHtml(a.addedAt || '—')}</td>
       <td><div class="access-actions">
-        <button class="row-action row-edit" type="button" data-reset-password="${i}" title="Reset password" ${disabled}><i data-lucide="key-round"></i></button>
-        ${isPrimary ? '' : `<button class="row-action row-delete" type="button" data-remove-access="${i}" title="Remove" ${disabled}><i data-lucide="user-round-minus"></i></button>`}
+        <button class="row-action row-edit" type="button" data-reset-password="${i}" title="${resetTitle}" ${disabled}><i data-lucide="key-round"></i></button>
+        ${isPrimary ? '' : `<button class="row-action row-delete" type="button" data-remove-access="${i}" title="${removeTitle}" ${disabled}><i data-lucide="user-round-minus"></i></button>`}
       </div></td>
     </tr>`;
   }).join('');
@@ -2380,7 +2585,13 @@ async function initializeApp() {
   window.OverviewView?.init({
   getVehicles: () => vehicles,
   getHistory: () => historyData,
-  getServiceLog: () => serviceLog
+  getServiceLog: () => serviceLog,
+  getHistoryLoadFailed: () => historyLoadFailed,
+  getServiceLogLoadFailed: () => serviceLogLoadFailed,
+  focusPmStatus: status => {
+    setActiveView('vehicles');
+    window.VehiclesView?.filterByPmStatus(status);
+  }
 });
 
   window.VehiclesView?.init({

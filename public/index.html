@@ -294,6 +294,18 @@
           </div>
         </section>
 
+        <section class="network-status is-retrying" id="request-retry-status" role="status" aria-live="polite" hidden>
+          <span class="network-status-icon"><i data-lucide="rotate-cw"></i></span>
+          <div><strong>Connection interrupted</strong><span id="request-retry-message"></span></div>
+        </section>
+
+        <section class="network-status fleet-refresh-status" id="fleet-refresh-status" role="status" aria-live="polite" hidden>
+          <span class="network-status-icon"><i data-lucide="clock-3"></i></span>
+          <div><strong id="fleet-refresh-title">Fleet data</strong><span id="fleet-refresh-message"></span></div>
+          <button class="button button-secondary" type="button" id="fleet-refresh">Refresh</button>
+          <button class="button button-secondary" type="button" id="fleet-refresh-cancel" hidden>Cancel</button>
+        </section>
+
         <section class="fleet-loading" id="fleet-loading" aria-label="Loading fleet data" hidden>
           <span class="skeleton-line skeleton-line-short"></span>
           <span class="skeleton-line skeleton-line-wide"></span>
@@ -400,6 +412,12 @@
                 <span class="chart-center-caption" id="pie-center-caption">vehicles</span>
               </div>
             </div>
+            <div class="chart-status-actions" id="chart-status-actions" role="group" aria-label="View vehicles by maintenance status">
+              <button type="button" data-pm-status="Complete"><span class="chart-status-dot is-complete"></span>Complete <strong>0</strong></button>
+              <button type="button" data-pm-status="On Track"><span class="chart-status-dot is-on-track"></span>On track <strong>0</strong></button>
+              <button type="button" data-pm-status="Due Soon"><span class="chart-status-dot is-due-soon"></span>Due soon <strong>0</strong></button>
+              <button type="button" data-pm-status="Overdue"><span class="chart-status-dot is-overdue"></span>Overdue <strong>0</strong></button>
+            </div>
           </article>
 
           <!-- Row 3: Activity & Trend -->
@@ -411,6 +429,10 @@
               </div>
               <i data-lucide="history"></i>
             </div>
+            <div class="section-load-status" id="service-log-load-status" role="status" aria-live="polite" hidden>
+              <span>Recent service activity could not be loaded. Retry this section without reloading the fleet.</span>
+              <button type="button" class="section-retry" id="service-log-retry">Retry</button>
+            </div>
             <ul class="activity-list" id="recent-activity-list"></ul>
           </article>
 
@@ -421,6 +443,10 @@
                 <h2>Fleet health over time</h2>
               </div>
               <i data-lucide="trending-up"></i>
+            </div>
+            <div class="section-load-status" id="history-load-status" role="status" aria-live="polite" hidden>
+              <span>Fleet trend history could not be loaded. Retry this section without reloading the fleet.</span>
+              <button type="button" class="section-retry" id="history-retry">Retry</button>
             </div>
             <div class="chart-canvas-wrap"><canvas id="fleet-trend-chart"></canvas></div>
           </article>
