@@ -96,6 +96,9 @@ let serviceLog = [];
 let serviceLogIndex = buildServiceLogIndex(serviceLog);
 let activeView = 'overview';
 let toastTimer;
+let undoTimer;
+let undoInterval;
+let activeUndo = null;
 let currentUser = null;
 let clockTimer = null;
 let sortState = loadSortState();
@@ -112,6 +115,7 @@ let activeFleetRefreshController = null;
 let fleetRefreshErrorMessage = '';
 let historyLoadFailed = false;
 let serviceLogLoadFailed = false;
+let deletedVehiclesCache = [];
 let writeInFlight = false;
 const VEHICLE_DRAFT_KEY = 'fleetline-vehicle-draft-v1';
 
@@ -280,6 +284,7 @@ async function sheetsMutate(action, payload) {
     console.error('[sheetsMutate] invalid action:', action, '\nStack:', new Error().stack);
     throw new Error(`sheetsMutate: invalid action "${action}"`);
   }
+  clearUndoBubble();
   writeInFlight = true;
   try { return await sheetsPost(action, payload); }
   finally {
@@ -287,6 +292,72 @@ async function sheetsMutate(action, payload) {
     clearTimeout(refreshDebounceTimer);
     refreshDebounceTimer = setTimeout(() => { if (!writeInFlight) refreshVehiclesInBackground(); }, 300);
   }
+}
+
+function replaceVehicleLocally(vehicle) {
+  const index = vehicles.findIndex(item => item.id === vehicle.id);
+  if (index < 0) vehicles.unshift(normalizeVehicle(vehicle));
+  else vehicles[index] = normalizeVehicle(vehicle);
+}
+function refreshTrashIfVisible() {
+  if (document.querySelector('#settings-dialog')?.open &&
+      document.querySelector('[data-panel="trash"].active')) {
+    void renderTrash();
+  }
+}
+async function undoVehicleUpdates(snapshots, activityMessage) {
+  try {
+    for (const snapshot of snapshots) {
+      await sheetsMutate('update', { vehicle: snapshot });
+      replaceVehicleLocally(snapshot);
+    }
+  } catch (err) {
+    vehicles = await loadVehiclesFromSheets({ force: true });
+    render();
+    throw err;
+  }
+  writeCache(vehicles);
+  render();
+  snapshots.forEach(snapshot => {
+    if (activeDrawerVehicleId === snapshot.id) openVehicleDrawer(snapshot);
+  });
+  recordActivity(activityMessage, 'Vehicles');
+}
+async function undoVehicleAdds(addedVehicles, activityMessage) {
+  try {
+    for (const vehicle of addedVehicles) {
+      await sheetsMutate('delete', { id: vehicle.id });
+      vehicles = vehicles.filter(item => item.id !== vehicle.id);
+    }
+  } catch (err) {
+    vehicles = await loadVehiclesFromSheets({ force: true });
+    render();
+    throw err;
+  }
+  writeCache(vehicles);
+  render();
+  refreshTrashIfVisible();
+  if (addedVehicles.some(vehicle => activeDrawerVehicleId === vehicle.id)) closeVehicleDrawer();
+  recordActivity(activityMessage, 'Vehicles');
+}
+async function undoVehicleDeletes(deletedVehicles, activityMessage) {
+  try {
+    for (const vehicle of deletedVehicles) {
+      await sheetsPost('restore', { id: vehicle.id });
+      replaceVehicleLocally(vehicle);
+    }
+  } catch (err) {
+    vehicles = await loadVehiclesFromSheets({ force: true });
+    render();
+    throw err;
+  }
+  writeCache(vehicles);
+  render();
+  refreshTrashIfVisible();
+  deletedVehicles.forEach(vehicle => {
+    if (activeDrawerVehicleId === vehicle.id) openVehicleDrawer(vehicle);
+  });
+  recordActivity(activityMessage, 'Vehicles');
 }
 
 /* ============ CACHE ============ */
@@ -526,6 +597,14 @@ async function appendServiceLogEntry(entry) {
 /* ============ PREFS ============ */
 function loadPrefs() { try { const s = JSON.parse(localStorage.getItem(PREFS_STORAGE_KEY)); return { ...DEFAULT_PREFS, ...(s || {}) }; } catch { return { ...DEFAULT_PREFS }; } }
 function savePrefs() { localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs)); window.FleetlinePrefs = prefs; }
+function offerPreferenceUndo(previous, message) {
+  offerUndo(message, () => {
+    prefs = { ...previous };
+    savePrefs();
+    applyPrefs();
+    render();
+  });
+}
 function applyPrefs() {
   document.documentElement.dataset.density = prefs.density;
   document.documentElement.dataset.compactHeading = String(prefs.compactHeading);
@@ -698,9 +777,16 @@ function renderChecklistDialog(vehicle) {
   if (window.lucide) window.lucide.createIcons();
   listEl.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener('change', e => {
     const item = e.target.dataset.taskItem;
+    const previous = new Set(checkedSet);
     if (e.target.checked) checkedSet.add(item); else checkedSet.delete(item);
     e.target.closest('.checklist-task').classList.toggle('is-checked', e.target.checked);
     persistChecklistState(); updateChecklistButtonLabel(vehicle); updateChecklistProgress(vehicle);
+    offerUndo(`Checklist task ${e.target.checked ? 'checked' : 'unchecked'}`, () => {
+      checklistState.set(storageKey, previous);
+      persistChecklistState();
+      renderChecklistDialog(vehicle);
+      updateChecklistButtonLabel(vehicle);
+    });
   }));
   listEl.querySelectorAll('[data-note-toggle]').forEach(btn => btn.addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation();
@@ -710,13 +796,30 @@ function renderChecklistDialog(vehicle) {
     wrap.hidden = !wrap.hidden;
     if (!wrap.hidden) { const i = wrap.querySelector('.checklist-note-input'); if (i) i.focus(); }
   }));
-  listEl.querySelectorAll('[data-note-input]').forEach(input => input.addEventListener('input', e => {
-    const taskName = e.target.dataset.noteInput;
-    setTaskNote(vehicle.id, milestone, taskName, e.target.value);
-    persistChecklistNotes();
-    const btn = listEl.querySelector(`[data-note-toggle="${CSS.escape(taskName)}"]`);
-    if (btn) { const hasNote = e.target.value.trim().length > 0; btn.classList.toggle('has-note', hasNote); }
-  }));
+  listEl.querySelectorAll('[data-note-input]').forEach(input => {
+    let previousNote = input.value;
+    input.addEventListener('focus', () => { previousNote = input.value; });
+    input.addEventListener('input', e => {
+      const taskName = e.target.dataset.noteInput;
+      setTaskNote(vehicle.id, milestone, taskName, e.target.value);
+      persistChecklistNotes();
+      const btn = listEl.querySelector(`[data-note-toggle="${CSS.escape(taskName)}"]`);
+      if (btn) { const hasNote = e.target.value.trim().length > 0; btn.classList.toggle('has-note', hasNote); }
+    });
+    input.addEventListener('blur', () => {
+      if (input.value === previousNote) return;
+      const taskName = input.dataset.noteInput;
+      const before = previousNote;
+      offerUndo('Checklist note updated', () => {
+        setTaskNote(vehicle.id, milestone, taskName, before);
+        input.value = before;
+        persistChecklistNotes();
+        const btn = listEl.querySelector(`[data-note-toggle="${CSS.escape(taskName)}"]`);
+        if (btn) btn.classList.toggle('has-note', before.trim().length > 0);
+        updateChecklistProgress(vehicle);
+      });
+    });
+  });
   updateChecklistProgress(vehicle);
 }
 function updateChecklistButtonLabel(vehicle) {
@@ -778,9 +881,14 @@ function initChecklistControls() {
     if (!v) return;
     const tasks = getChecklistForMilestone(v.nextMilestone);
     if (tasks.length === 0) return;
-    checklistState.set(getChecklistStorageKey(v.id, v.nextMilestone), new Set(tasks.map(t => t.item)));
+    const storageKey = getChecklistStorageKey(v.id, v.nextMilestone);
+    const previous = new Set(checklistState.get(storageKey) || []);
+    checklistState.set(storageKey, new Set(tasks.map(t => t.item)));
     persistChecklistState(); renderChecklistDialog(v); updateChecklistButtonLabel(v);
-    showToast(`All ${tasks.length} tasks checked`);
+    offerUndo(`All ${tasks.length} tasks checked`, () => {
+      checklistState.set(storageKey, previous);
+      persistChecklistState(); renderChecklistDialog(v); updateChecklistButtonLabel(v);
+    });
   });
   if (uncheckAllBtn) uncheckAllBtn.addEventListener('click', () => {
     const v = vehicles.find(x => x.id === activeServiceVehicleId);
@@ -789,9 +897,13 @@ function initChecklistControls() {
     if (tasks.length === 0) return;
     const k = getChecklistStorageKey(v.id, v.nextMilestone);
     if ((checklistState.get(k) || new Set()).size === 0) { showToast('No checked tasks to clear'); return; }
+    const previous = new Set(checklistState.get(k));
     checklistState.set(k, new Set());
     persistChecklistState(); renderChecklistDialog(v); updateChecklistButtonLabel(v);
-    showToast('All tasks unchecked');
+    offerUndo('All checklist tasks unchecked', () => {
+      checklistState.set(k, previous);
+      persistChecklistState(); renderChecklistDialog(v); updateChecklistButtonLabel(v);
+    });
   });
   if (closeBtn) closeBtn.addEventListener('click', closeChecklistDialog);
   if (closeX) closeX.addEventListener('click', closeChecklistDialog);
@@ -886,6 +998,59 @@ function showToast(message, variant = 'success') {
   toastTimer = setTimeout(() => region.classList.remove('is-visible'), 4200);
 }
 function showErrorToast(message) { showToast(message, 'error'); }
+function clearUndoBubble() {
+  clearTimeout(undoTimer);
+  clearInterval(undoInterval);
+  activeUndo = null;
+  const region = document.querySelector('#undo-region');
+  region?.classList.remove('is-active');
+  if (region) region.hidden = true;
+  document.querySelector('#toast-region')?.classList.remove('has-undo');
+}
+function offerUndo(message, undo) {
+  clearUndoBubble();
+  const region = document.querySelector('#undo-region');
+  const messageEl = document.querySelector('#undo-message');
+  const countdown = document.querySelector('#undo-countdown');
+  const progress = document.querySelector('#undo-progress');
+  if (!region || !messageEl || !countdown || !progress) return;
+  const expiresAt = Date.now() + 10_000;
+  activeUndo = { undo, expiresAt };
+  messageEl.textContent = message;
+  countdown.textContent = '10s';
+  progress.style.animation = 'none';
+  void progress.offsetWidth;
+  progress.style.animation = '';
+  region.hidden = false;
+  region.classList.add('is-active');
+  document.querySelector('#toast-region')?.classList.add('has-undo');
+  undoInterval = setInterval(() => {
+    if (!activeUndo) return;
+    const seconds = Math.max(0, Math.ceil((activeUndo.expiresAt - Date.now()) / 1000));
+    countdown.textContent = `${seconds}s`;
+    if (seconds === 0) clearUndoBubble();
+  }, 100);
+  undoTimer = setTimeout(clearUndoBubble, 10_000);
+}
+document.querySelector('#undo-button')?.addEventListener('click', async event => {
+  if (!activeUndo) return;
+  const { undo, expiresAt } = activeUndo;
+  if (Date.now() >= expiresAt) { clearUndoBubble(); return; }
+  const button = event.currentTarget;
+  button.disabled = true;
+  button.textContent = 'Undoing…';
+  clearUndoBubble();
+  try {
+    await undo();
+    showToast('Change undone');
+  } catch (err) {
+    console.error('[Fleetline] Undo failed:', err);
+    showErrorToast(`Couldn't undo this change: ${err.message || 'Unknown error'}`);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Undo';
+  }
+});
 
 /* ============ CONFIRM ============ */
 function showConfirm(opts = {}) {
@@ -1327,12 +1492,14 @@ function renderVehicleDrawer(v) {
         variant: 'danger', confirmLabel: 'Delete vehicle'
       });
       if (!confirmed) return;
+      const deletedSnapshot = { ...target };
       vehicles = vehicles.filter(x => x.id !== target.id);
       recordActivity(`${target.model}${target.plate ? ` (${target.plate})` : ''} deleted`, 'Vehicles');
       invalidateCache(); closeVehicleDrawer(); render();
       try {
         await sheetsMutate('delete', { id: target.id });
-        showToast(`${target.model} moved to Trash`);
+        offerUndo(`${target.model} moved to Trash`, () =>
+          undoVehicleDeletes([deletedSnapshot], `Restored ${target.model} from Trash`));
         loadHistory().then(() => { if (activeView === 'overview') render(); });
       } catch (err) {
         showErrorToast(`Couldn't delete ${target.model}: ${err.message || 'Unknown error'}`);
@@ -1566,6 +1733,7 @@ form.addEventListener('submit', async e => {
   const restoreSubmitBtn = withButtonSpinner(submitBtn, isEditing ? 'Saving…' : 'Adding…');
   const idx = vehicles.findIndex(v => v.id === raw.id);
   const existing = idx >= 0 ? vehicles[idx] : null;
+  const previous = existing ? { ...existing } : null;
   const vin = normalizeVin(raw.vin);
   const plate = normalizePlate(raw.plate);
   let newId;
@@ -1590,7 +1758,11 @@ form.addEventListener('submit', async e => {
   try {
     await sheetsMutate(existing ? 'update' : 'add', { vehicle: saved });
     writeCache(vehicles);
-    showToast(`${saved.model}${saved.plate ? ` (${saved.plate})` : ''} ${existing ? 'updated' : 'added'}`);
+    const savedSnapshot = { ...saved };
+    const vehicleLabel = `${saved.model}${saved.plate ? ` (${saved.plate})` : ''}`;
+    offerUndo(`${vehicleLabel} ${existing ? 'updated' : 'added'}`, () => existing
+      ? undoVehicleUpdates([previous], `Undid update to ${vehicleLabel}`)
+      : undoVehicleAdds([savedSnapshot], `Undid adding ${vehicleLabel}`));
     loadHistory().then(() => { if (activeView === 'overview') render(); });
   } catch (err) {
     showErrorToast(`Couldn't save ${saved.model}: ${err.message || 'Unknown error'}`);
@@ -1823,12 +1995,17 @@ async function saveJobOrderNotes() {
 
   if (!newNotes && !preservedNotes) return true;
 
+  const previous = { ...v };
   v.notes = [preservedNotes, newNotes].filter(Boolean).join('\n\n');
 
   try {
     await sheetsMutate('update', { vehicle: v });
     writeCache(vehicles);
     if (serviceForm.elements.notes) serviceForm.elements.notes.value = v.notes;
+    offerUndo('Job Order details saved', async () => {
+      await undoVehicleUpdates([previous], `Undid Job Order changes for ${previous.model}`);
+      if (serviceForm.elements.notes) serviceForm.elements.notes.value = previous.notes || '';
+    });
     return true;
   } catch (err) {
     showErrorToast(`Couldn't save notes: ${err.message}`);
@@ -1980,7 +2157,14 @@ document.querySelector('#service-start-btn')?.addEventListener('click', async ()
     
     await sheetsMutate('update', { vehicle: v });
     writeCache(vehicles);
-    showToast(`${v.model} service started`);
+    offerUndo(`${v.model} service started`, async () => {
+      await undoVehicleUpdates([snapshot], `Undid starting service for ${v.model}`);
+      serviceForm.elements.workStatus.value = snapshot.workStatus;
+      serviceForm.elements.pmsNumber.value = snapshot.currentPmsTicket || '';
+      document.querySelector('#service-dialog-title').textContent =
+        snapshot.currentPmsTicket || snapshot.plate || snapshot.model;
+      updateCompleteButtonState();
+    });
     updateCompleteButtonState();
     
     if (window.ServiceView) window.ServiceView.render();
@@ -2039,7 +2223,16 @@ serviceForm.addEventListener('submit', async e => {
   try {
     await sheetsMutate('update', { vehicle: v });
     writeCache(vehicles);
-    showToast(`Service schedule saved for ${v.model}`);
+    offerUndo(`Service schedule saved for ${v.model}`, async () => {
+      await undoVehicleUpdates([snapshot], `Undid service schedule changes for ${v.model}`);
+      serviceForm.elements.workStatus.value = snapshot.workStatus;
+      serviceForm.elements.scheduledDate.value = snapshot.scheduledDate || '';
+      serviceForm.elements.actualOdo.value = snapshot.actualOdo ?? '';
+      serviceForm.elements.notes.value = snapshot.notes || '';
+      serviceForm.elements.mechanic.value = snapshot.mechanic || '';
+      updateCompleteButtonState();
+      window.ServiceView?.render();
+    });
     updateCompleteButtonState();
     if (window.ServiceView) window.ServiceView.render();
 
@@ -2157,17 +2350,31 @@ document.querySelector('.settings-close').addEventListener('click', () => settin
 document.querySelectorAll('.density-switch button').forEach(btn => btn.addEventListener('click', () => {
   const d = btn.dataset.density;
   if (!d || d === prefs.density) return;
+  const previous = { ...prefs };
   prefs.density = d; savePrefs(); applyPrefs(); flashAutoSave('Density updated');
+  offerPreferenceUndo(previous, 'Layout density updated');
 }));
 function bindPrefSelect(id, key, afterFn) {
   const el = document.getElementById(id);
   if (!el) return;
-  el.addEventListener('change', e => { if (!isAdmin()) return; prefs[key] = e.target.value; savePrefs(); applyPrefs(); if (afterFn) afterFn(); flashAutoSave(); });
+  el.addEventListener('change', e => {
+    if (!isAdmin()) return;
+    const previous = { ...prefs };
+    prefs[key] = e.target.value;
+    savePrefs(); applyPrefs(); if (afterFn) afterFn(); flashAutoSave();
+    offerPreferenceUndo(previous, 'Setting updated');
+  });
 }
 function bindPrefToggle(id, key) {
   const el = document.getElementById(id);
   if (!el) return;
-  el.addEventListener('change', e => { if (!isAdmin()) return; prefs[key] = e.target.checked; savePrefs(); applyPrefs(); flashAutoSave(); });
+  el.addEventListener('change', e => {
+    if (!isAdmin()) return;
+    const previous = { ...prefs };
+    prefs[key] = e.target.checked;
+    savePrefs(); applyPrefs(); flashAutoSave();
+    offerPreferenceUndo(previous, 'Setting updated');
+  });
 }
 bindPrefSelect('set-density', 'density');
 bindPrefSelect('set-date-format', 'dateFormat', () => render());
@@ -2182,8 +2389,9 @@ document.querySelector('#set-reset').addEventListener('click', async () => {
   if (!isAdmin()) return;
   const ok = await showConfirm({ title: 'Reset all settings?', description: 'Density, date format, and all other preferences will return to their defaults.', variant: 'warning', confirmLabel: 'Reset settings' });
   if (!ok) return;
+  const previous = { ...prefs };
   prefs = { ...DEFAULT_PREFS }; savePrefs(); applyPrefs(); render();
-  flashAutoSave('Settings reset'); showToast('Settings reset to defaults');
+  flashAutoSave('Settings reset'); offerPreferenceUndo(previous, 'Settings reset to defaults');
 });
 
 /* ============ TRASH ============ */
@@ -2194,6 +2402,7 @@ async function renderTrash() {
   try {
     const { vehicles: rows } = await sheetsGet('deletedVehicles');
     const list = Array.isArray(rows) ? rows : [];
+    deletedVehiclesCache = list;
     tbody.innerHTML = list.map(v => `<tr>
       <td><strong>${escapeHtml(v.model)}</strong>${v.plate ? ` · ${escapeHtml(v.plate)}` : ''}</td>
       <td>${escapeHtml(v.vin)}</td>
@@ -2207,13 +2416,19 @@ async function renderTrash() {
 document.querySelector('#trash-rows')?.addEventListener('click', async e => {
   const btn = e.target.closest('[data-restore-vehicle]');
   if (!btn) return;
+  const restoredSnapshot = deletedVehiclesCache.find(vehicle => vehicle.id === btn.dataset.restoreVehicle);
   const ok = await showConfirm({ title: 'Restore this vehicle?', description: 'It will reappear in the fleet.', variant: 'success', confirmLabel: 'Restore' });
   if (!ok) return;
   try {
+    clearUndoBubble();
     await sheetsPost('restore', { id: btn.dataset.restoreVehicle });
     showToast('Vehicle restored');
     vehicles = await loadVehiclesFromSheets({ force: true });
     render(); renderTrash();
+    if (restoredSnapshot) {
+      offerUndo(`${restoredSnapshot.model} restored`, () =>
+        undoVehicleAdds([restoredSnapshot], `Undid restoring ${restoredSnapshot.model}`));
+    }
   } catch (err) { showErrorToast('Restore failed: ' + err.message); }
 });
 
@@ -2326,9 +2541,14 @@ accessForm.addEventListener('submit', async e => {
   });
   if (!ok) return;
   try {
+    clearUndoBubble();
     await sheetsPost('addUser', { user: { email, password, role } });
     recordActivity(`Added ${email} (${role})`, 'User access');
-    showToast(`${email} added as ${role}`);
+    offerUndo(`${email} added as ${role}`, async () => {
+      await sheetsPost('removeUser', { email });
+      recordActivity(`Undid adding ${email}`, 'User access');
+      await refreshAccessAccountsFromSheets();
+    });
     accessForm.reset();
     message.classList.remove('is-error');
     message.textContent = `✓ ${email} added. Share the temporary password securely.`;
@@ -2348,6 +2568,7 @@ document.querySelector('#access-rows').addEventListener('click', async e => {
     if (newPass === null) return;
     if (newPass.length < 6) { alert('Password must be at least 6 characters.'); return; }
     try {
+      clearUndoBubble();
       await sheetsPost('resetPassword', { email: account.email, password: newPass });
       recordActivity(`Password reset for ${account.email}`, 'User access');
       showToast(`Password updated for ${account.email}`);
@@ -2363,6 +2584,7 @@ document.querySelector('#access-rows').addEventListener('click', async e => {
     const ok = await showConfirm({ title: 'Remove this user?', description: 'They will no longer be able to sign in.', detail: `<div class="confirm-detail-row"><span>Email</span><strong>${escapeHtml(account.email)}</strong></div>`, variant: 'danger', confirmLabel: 'Remove user' });
     if (!ok) return;
     try {
+      clearUndoBubble();
       await sheetsPost('removeUser', { email: account.email });
       recordActivity(`Removed ${account.email}`, 'User access');
       showToast('User removed');
@@ -2395,6 +2617,7 @@ document.querySelector('#profile-save')?.addEventListener('click', async () => {
     try { await sheetsPost('login', { email: currentUser.email, password: curPass }); }
     catch { message.textContent = 'Current password is incorrect.'; message.classList.add('is-error'); return; }
     try {
+      clearUndoBubble();
       await sheetsPost('resetPassword', { email: currentUser.email, password: newPass });
       document.querySelector('#profile-current-pass').value = '';
       document.querySelector('#profile-new-pass').value = '';
@@ -2438,16 +2661,26 @@ if (bulkStatusApply) bulkStatusApply.addEventListener('click', async () => {
   const ids = JSON.parse(bulkStatusDialog.dataset.pendingIds || '[]');
   if (ids.length === 0) return;
   bulkStatusDialog.close();
+  const snapshots = vehicles.filter(v => ids.includes(v.id)).map(v => ({ ...v }));
   const updated = [];
+  const savedSnapshots = [];
   for (const id of ids) { const i = vehicles.findIndex(v => v.id === id); if (i < 0) continue; vehicles[i].fleetStatus = newStatus; updated.push(vehicles[i]); }
   recordActivity(`Set fleet status to "${newStatus}" for ${updated.length} vehicle${updated.length === 1 ? '' : 's'}`, 'Vehicles');
   invalidateCache(); window.VehiclesView?.clearBulkSelection?.(); render();
   try {
-    for (const v of updated) await sheetsMutate('update', { vehicle: v });
-    showToast(`${updated.length} vehicle${updated.length === 1 ? '' : 's'} → ${newStatus}`);
+    for (const v of updated) {
+      await sheetsMutate('update', { vehicle: v });
+      savedSnapshots.push(snapshots.find(snapshot => snapshot.id === v.id));
+    }
+    offerUndo(`Updated status for ${updated.length} vehicle${updated.length === 1 ? '' : 's'}`, () =>
+      undoVehicleUpdates(snapshots, `Undid bulk fleet status change to ${newStatus}`));
   } catch (err) {
     showErrorToast('Bulk status update failed: ' + (err.message || 'Unknown error'));
     vehicles = await loadVehiclesFromSheets({ force: true }); render();
+    if (savedSnapshots.length) {
+      offerUndo(`Status saved for ${savedSnapshots.length} vehicle${savedSnapshots.length === 1 ? '' : 's'}`, () =>
+        undoVehicleUpdates(savedSnapshots, `Undid partial bulk fleet status change to ${newStatus}`));
+    }
   }
 });
 
@@ -2497,16 +2730,26 @@ if (bulkCustomerApply) bulkCustomerApply.addEventListener('click', async () => {
   const ids = JSON.parse(bulkCustomerDialog.dataset.pendingIds || '[]');
   if (ids.length === 0) return;
   bulkCustomerDialog.close();
+  const snapshots = vehicles.filter(v => ids.includes(v.id)).map(v => ({ ...v }));
   const updated = [];
+  const savedSnapshots = [];
   for (const id of ids) { const i = vehicles.findIndex(v => v.id === id); if (i < 0) continue; vehicles[i].customer = trimmed; updated.push(vehicles[i]); }
   recordActivity(`Updated fleet customer for ${updated.length} vehicle${updated.length === 1 ? '' : 's'}`, 'Vehicles');
   invalidateCache(); window.VehiclesView?.clearBulkSelection?.(); render();
   try {
-    for (const v of updated) await sheetsMutate('update', { vehicle: v });
-    showToast(`${updated.length} vehicle${updated.length === 1 ? '' : 's'} → ${trimmed}`);
+    for (const v of updated) {
+      await sheetsMutate('update', { vehicle: v });
+      savedSnapshots.push(snapshots.find(snapshot => snapshot.id === v.id));
+    }
+    offerUndo(`Updated customer for ${updated.length} vehicle${updated.length === 1 ? '' : 's'}`, () =>
+      undoVehicleUpdates(snapshots, `Undid fleet customer update to ${trimmed}`));
   } catch (err) {
     showErrorToast('Bulk customer update failed: ' + (err.message || 'Unknown error'));
     vehicles = await loadVehiclesFromSheets({ force: true }); render();
+    if (savedSnapshots.length) {
+      offerUndo(`Customer saved for ${savedSnapshots.length} vehicle${savedSnapshots.length === 1 ? '' : 's'}`, () =>
+        undoVehicleUpdates(savedSnapshots, `Undid partial fleet customer update to ${trimmed}`));
+    }
   }
 });
 
@@ -2515,15 +2758,25 @@ async function bulkDeleteVehicles(ids) {
   const ok = await showConfirm({ title: `Delete ${ids.length} vehicle${ids.length === 1 ? '' : 's'}?`, description: 'They will be moved to Trash and can be restored from Settings.', variant: 'danger', confirmLabel: 'Delete' });
   if (!ok) return;
   const victims = vehicles.filter(v => ids.includes(v.id));
+  const deletedSnapshots = victims.map(v => ({ ...v }));
   vehicles = vehicles.filter(v => !ids.includes(v.id));
   recordActivity(`Deleted ${victims.length} vehicle${victims.length === 1 ? '' : 's'}`, 'Vehicles');
   invalidateCache(); window.VehiclesView?.clearBulkSelection?.(); render();
+  const deletedSnapshotsConfirmed = [];
   try {
-    for (const v of victims) await sheetsMutate('delete', { id: v.id });
-    showToast(`${victims.length} vehicle${victims.length === 1 ? '' : 's'} moved to Trash`);
+    for (const v of victims) {
+      await sheetsMutate('delete', { id: v.id });
+      deletedSnapshotsConfirmed.push(v);
+    }
+    offerUndo(`${victims.length} vehicle${victims.length === 1 ? '' : 's'} moved to Trash`, () =>
+      undoVehicleDeletes(deletedSnapshots, `Restored ${deletedSnapshots.length} vehicle${deletedSnapshots.length === 1 ? '' : 's'} from Trash`));
   } catch (err) {
     showErrorToast('Bulk delete failed: ' + (err.message || 'Unknown error'));
     vehicles = await loadVehiclesFromSheets({ force: true }); render();
+    if (deletedSnapshotsConfirmed.length) {
+      offerUndo(`${deletedSnapshotsConfirmed.length} vehicle${deletedSnapshotsConfirmed.length === 1 ? '' : 's'} moved to Trash`, () =>
+        undoVehicleDeletes(deletedSnapshotsConfirmed, `Undid partial bulk delete of ${deletedSnapshotsConfirmed.length} vehicle${deletedSnapshotsConfirmed.length === 1 ? '' : 's'}`));
+    }
   }
 }
 
@@ -2624,6 +2877,7 @@ async function initializeApp() {
     confirm: (opts) => showConfirm(opts),
     toast: (msg) => showToast(msg),
     toastError: (msg) => showErrorToast(msg),
+    offerUndo: (msg, undo) => offerUndo(msg, undo),
     recordActivity: (msg, cat) => recordActivity(msg, cat),
     invalidateCache: () => invalidateCache(),
     writeCache: (data) => writeCache(data),

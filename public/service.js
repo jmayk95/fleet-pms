@@ -18,6 +18,7 @@ import { loadPdfLibraries } from './export-libs.js';
     confirm: () => Promise.resolve(false),
     toast: () => {},
     toastError: () => {},
+    offerUndo: () => {},
     recordActivity: () => {},
     invalidateCache: () => {},
     writeCache: () => {},
@@ -377,7 +378,13 @@ import { loadPdfLibraries } from './export-libs.js';
           try {
             await deps.sheetsMutate('update', { vehicle: v });
             deps.writeCache(deps.getVehicles());
-            deps.toast(`Actual odo updated for ${v.model}`);
+            deps.offerUndo(`Actual odo updated for ${v.model}`, async () => {
+              await deps.sheetsMutate('update', { vehicle: snapshot });
+              const idx = deps.getVehicles().findIndex(x => x.id === snapshot.id);
+              if (idx >= 0) deps.getVehicles()[idx] = snapshot;
+              deps.writeCache(deps.getVehicles());
+              renderTable();
+            });
             renderTable();
           } catch (err) {
             const idx = deps.getVehicles().findIndex(x => x.id === snapshot.id);

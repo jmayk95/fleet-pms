@@ -1211,6 +1211,12 @@
   </dialog>
 
   <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
+  <section class="undo-region" id="undo-region" aria-live="polite" aria-atomic="true" hidden>
+    <span class="undo-message" id="undo-message"></span>
+    <span class="undo-countdown" id="undo-countdown">10s</span>
+    <button class="undo-button" id="undo-button" type="button">Undo</button>
+    <div class="undo-progress"><span id="undo-progress"></span></div>
+  </section>
 
   <!-- ============ CONFIRM DIALOG ============ -->
   <dialog id="confirm-dialog" class="dialog dialog-confirm"
