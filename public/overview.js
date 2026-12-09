@@ -7,14 +7,14 @@
   let chartLibrary;
   let bikeRotationTimer;
   const bikeImages = [
-    'images/d400-blue.webp',
-    'images/d400-red.webp',
-    'images/d400-black.webp',
-    'images/d400-white.webp',
-    'images/r280-blue.webp',
-    'images/r280-red.webp',
-    'images/r280-black.webp',
-    'images/r280-white.webp'
+    'images/d400-blue-profile.webp',
+    'images/d400-red-profile.webp',
+    'images/d400-black-profile.webp',
+    'images/d400-white-profile.webp',
+    'images/r280-blue-profile.webp',
+    'images/r280-red-profile.webp',
+    'images/r280-black-profile.webp',
+    'images/r280-white-profile.webp'
   ];
 
   function getChartConstructor() {
