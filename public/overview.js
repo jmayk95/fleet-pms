@@ -34,23 +34,101 @@
       const card = document.querySelector(selector);
       if (!card) return;
       card.tabIndex = 0;
-      card.setAttribute('role', 'link');
-      card.setAttribute('aria-label', `View ${status.toLowerCase()} vehicles`);
-      card.addEventListener('click', () => ctx.focusPmStatus?.(status));
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', `Show ${status.toLowerCase()} vehicles`);
+      card.addEventListener('click', () => showVehicleDetails({ status }));
       card.addEventListener('keydown', event => {
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault();
-        ctx.focusPmStatus?.(status);
+        showVehicleDetails({ status });
       });
     });
     document.getElementById('chart-status-actions')?.addEventListener('click', event => {
       const button = event.target.closest('button[data-pm-status]');
-      if (button && !button.disabled) ctx.focusPmStatus?.(button.dataset.pmStatus);
+      if (button && !button.disabled) showVehicleDetails({ status: button.dataset.pmStatus });
     });
     document.getElementById('customer-list')?.addEventListener('click', event => {
       const button = event.target.closest('button[data-customer]');
-      if (button && !button.disabled) ctx.focusCustomer?.(button.dataset.customer);
+      if (button && !button.disabled) showVehicleDetails({ customer: button.dataset.customer });
     });
+    document.getElementById('service-status-chart')?.addEventListener('click', event => {
+      const points = charts.statusMix?.getElementsAtEventForMode(
+        event,
+        'nearest',
+        { intersect: true },
+        true
+      );
+      if (!points?.length) return;
+      const status = ['Complete', 'On Track', 'Due Soon', 'Overdue'][points[0].index];
+      if (status) showVehicleDetails({ status });
+    });
+
+    const detailsDialog = document.getElementById('overview-detail-dialog');
+    document.getElementById('overview-detail-close')?.addEventListener('click', () => detailsDialog?.close());
+    detailsDialog?.addEventListener('click', event => {
+      if (event.target === detailsDialog) detailsDialog.close();
+    });
+  }
+
+  function showVehicleDetails({ status, customer }) {
+    const dialog = document.getElementById('overview-detail-dialog');
+    const title = document.getElementById('overview-detail-title');
+    const summary = document.getElementById('overview-detail-summary');
+    const list = document.getElementById('overview-detail-list');
+    if (!dialog || !title || !summary || !list) return;
+
+    const vehicles = (ctx?.getVehicles?.() || []).filter(vehicle => {
+      if (status) {
+        if (vehicle.fleetStatus === 'Retired') return false;
+        const bucket = bucketOf(vehicle);
+        const labels = {
+          complete: 'Complete',
+          'on-track': 'On Track',
+          'due-soon': 'Due Soon',
+          overdue: 'Overdue'
+        };
+        if (labels[bucket] !== status) return false;
+      }
+      if (customer !== undefined && String(vehicle.customer ?? '').trim() !== customer) return false;
+      return true;
+    });
+
+    const escape = window.FleetUtils.escapeHtml;
+    const heading = customer !== undefined ? customer || 'Unassigned' : status;
+    title.textContent = customer !== undefined ? heading : `${status} vehicles`;
+    document.getElementById('overview-detail-kicker').textContent =
+      customer !== undefined ? 'CUSTOMER FLEET' : 'MAINTENANCE STATUS';
+    summary.textContent = `${formatNum(vehicles.length)} vehicle${vehicles.length === 1 ? '' : 's'} · click a vehicle to view its profile`;
+
+    list.innerHTML = vehicles.length
+      ? vehicles.map(vehicle => {
+        const label = vehicle.plate || vehicle.model || 'Vehicle';
+        const customerName = vehicle.customer || 'Unassigned';
+        const detail = [
+          customerName,
+          vehicle.model,
+          vehicle.nextMilestone,
+          vehicle.odometer !== '' && vehicle.odometer != null ? `${formatNum(vehicle.odometer)} km` : ''
+        ].filter(Boolean).join(' · ');
+        return `<li><button class="overview-detail-vehicle" type="button" data-vehicle-id="${escape(vehicle.id)}">
+          <span class="overview-detail-vehicle-icon"><i data-lucide="truck"></i></span>
+          <span class="overview-detail-vehicle-copy"><strong>${escape(label)}</strong><span>${escape(detail)}</span></span>
+          <i data-lucide="arrow-up-right" class="overview-detail-vehicle-arrow"></i>
+        </button></li>`;
+      }).join('')
+      : '<li class="overview-detail-empty">No vehicles match this selection.</li>';
+
+    list.querySelectorAll('[data-vehicle-id]').forEach(button => {
+      button.addEventListener('click', () => {
+        const vehicle = vehicles.find(item => String(item.id) === button.dataset.vehicleId);
+        if (!vehicle) return;
+        dialog.close();
+        window.Fleetline?.openVehicleDrawer?.(vehicle);
+      });
+    });
+
+    if (!dialog.open) dialog.showModal();
+    window.lucide?.createIcons();
   }
 
   /* ---------- Aggregation helpers ---------- */
@@ -235,11 +313,6 @@
       },
       options: {
         cutout: '68%',
-        onClick: (_event, elements) => {
-          if (!elements.length) return;
-          const label = ['Complete', 'On Track', 'Due Soon', 'Overdue'][elements[0].index];
-          if (label) ctx.focusPmStatus?.(label);
-        },
         onHover: (event, elements) => {
           if (event.native?.target) event.native.target.style.cursor = elements.length ? 'pointer' : 'default';
         },
@@ -409,9 +482,7 @@
       const detail = `${formatNum(customer.active)} active · ${formatNum(customer.retired)} retired · ${share}% of fleet`;
       const content = `<span class="customer-row-top"><strong>${name}</strong><span>${formatNum(customer.total)} vehicle${customer.total === 1 ? '' : 's'}</span></span>
         <span class="customer-row-bottom"><span class="customer-bar"><span style="width:${customer.total / maxTotal * 100}%"></span></span><span>${detail}</span></span>`;
-      return customer.isUnassigned
-        ? `<li class="customer-row is-unassigned">${content}</li>`
-        : `<li><button class="customer-row" type="button" data-customer="${customerKey}" aria-label="View ${name}: ${detail}">${content}</button></li>`;
+      return `<li><button class="customer-row${customer.isUnassigned ? ' is-unassigned' : ''}" type="button" data-customer="${customerKey}" aria-label="Show ${name}: ${detail}">${content}</button></li>`;
     }).join('');
   }
 

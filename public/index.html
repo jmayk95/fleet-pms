@@ -399,7 +399,34 @@
             <ul class="attention-list" id="attention-list"></ul>
           </article>
 
-          <article class="chart-panel">
+          <article class="chart-panel customer-panel">
+            <div class="chart-heading">
+              <div>
+                <span class="section-kicker">CUSTOMER MIX</span>
+                <h2>Fleet by customer</h2>
+              </div>
+              <i data-lucide="users"></i>
+            </div>
+            <div class="customer-summary" id="customer-summary" aria-label="Customer fleet summary"></div>
+            <ul class="customer-list" id="customer-list" aria-label="Vehicle count by customer"></ul>
+          </article>
+
+          <article class="overview-panel activity-panel">
+            <div class="overview-panel-head">
+              <div>
+                <span class="section-kicker">SERVICE LOG</span>
+                <h2>Recent completions</h2>
+              </div>
+              <i data-lucide="history"></i>
+            </div>
+            <div class="section-load-status" id="service-log-load-status" role="status" aria-live="polite" hidden>
+              <span>Recent service activity could not be loaded. Retry this section without reloading the fleet.</span>
+              <button type="button" class="section-retry" id="service-log-retry">Retry</button>
+            </div>
+            <ul class="activity-list" id="recent-activity-list"></ul>
+          </article>
+
+          <article class="chart-panel status-panel">
             <div class="chart-heading">
               <div>
                 <span class="section-kicker">MAINTENANCE</span>
@@ -422,35 +449,21 @@
             </div>
           </article>
 
-          <!-- Row 3: Activity & Customer analytics -->
-          <article class="overview-panel activity-panel">
-            <div class="overview-panel-head">
-              <div>
-                <span class="section-kicker">SERVICE LOG</span>
-                <h2>Recent completions</h2>
-              </div>
-              <i data-lucide="history"></i>
-            </div>
-            <div class="section-load-status" id="service-log-load-status" role="status" aria-live="polite" hidden>
-              <span>Recent service activity could not be loaded. Retry this section without reloading the fleet.</span>
-              <button type="button" class="section-retry" id="service-log-retry">Retry</button>
-            </div>
-            <ul class="activity-list" id="recent-activity-list"></ul>
-          </article>
-
-          <article class="chart-panel customer-panel">
-            <div class="chart-heading">
-              <div>
-                <span class="section-kicker">CUSTOMER MIX</span>
-                <h2>Fleet by customer</h2>
-              </div>
-              <i data-lucide="users"></i>
-            </div>
-            <div class="customer-summary" id="customer-summary" aria-label="Customer fleet summary"></div>
-            <ul class="customer-list" id="customer-list" aria-label="Vehicle count by customer"></ul>
-          </article>
-
         </section>
+
+        <dialog class="overview-detail-dialog" id="overview-detail-dialog" aria-labelledby="overview-detail-title">
+          <header class="overview-detail-header">
+            <div>
+              <span class="section-kicker" id="overview-detail-kicker">FLEET DETAILS</span>
+              <h2 id="overview-detail-title">Vehicles</h2>
+              <p id="overview-detail-summary"></p>
+            </div>
+            <button class="icon-button" id="overview-detail-close" type="button" aria-label="Close details">
+              <i data-lucide="x"></i>
+            </button>
+          </header>
+          <ul class="overview-detail-list" id="overview-detail-list"></ul>
+        </dialog>
 
         <!-- ============ VEHICLES SECTION ============ -->
         <section class="fleet-section" id="fleet-section" hidden>

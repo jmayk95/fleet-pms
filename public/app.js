@@ -2839,15 +2839,7 @@ async function initializeApp() {
   getVehicles: () => vehicles,
   getHistory: () => historyData,
   getServiceLog: () => serviceLog,
-  getServiceLogLoadFailed: () => serviceLogLoadFailed,
-  focusPmStatus: status => {
-    setActiveView('vehicles');
-    window.VehiclesView?.filterByPmStatus(status);
-  },
-  focusCustomer: customer => {
-    setActiveView('vehicles');
-    window.VehiclesView?.filterByCustomer(customer);
-  }
+  getServiceLogLoadFailed: () => serviceLogLoadFailed
 });
 
   window.VehiclesView?.init({
