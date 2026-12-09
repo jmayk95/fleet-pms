@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="sidebar.css" />
   <link rel="stylesheet" href="overview.css" />
+  <link rel="stylesheet" href="overview-redesign.css" />
   <link rel="stylesheet" href="vehicles.css" />
   <link rel="stylesheet" href="service.css" />
   <link rel="stylesheet" href="calendar.css" />
@@ -385,10 +386,44 @@
           </article>
         </section>
 
-        <!-- ============ OVERVIEW GRID (2x2) ============ -->
+        <!-- ============ OPERATIONAL ANALYTICS ============ -->
+        <section class="overview-analytics" id="overview-analytics" aria-label="Operational analytics">
+          <article class="analytics-item analytics-active">
+            <span class="analytics-icon"><i data-lucide="circle-check-big"></i></span>
+            <div class="analytics-copy">
+              <span>Active fleet</span>
+              <strong id="analytics-active">0</strong>
+            </div>
+            <span class="analytics-context" id="analytics-active-context">0 retired</span>
+          </article>
+          <article class="analytics-item analytics-rate">
+            <span class="analytics-icon"><i data-lucide="gauge"></i></span>
+            <div class="analytics-copy">
+              <span>On-track rate</span>
+              <strong id="analytics-on-track">0%</strong>
+            </div>
+            <span class="analytics-context" id="analytics-on-track-context">0 active vehicles</span>
+          </article>
+          <article class="analytics-item analytics-mileage">
+            <span class="analytics-icon"><i data-lucide="route"></i></span>
+            <div class="analytics-copy">
+              <span>Average odometer</span>
+              <strong id="analytics-average-odo">0 km</strong>
+            </div>
+            <span class="analytics-context" id="analytics-mileage-context">Across recorded fleets</span>
+          </article>
+          <article class="analytics-item analytics-completions">
+            <span class="analytics-icon"><i data-lucide="badge-check"></i></span>
+            <div class="analytics-copy">
+              <span>Services · 30 days</span>
+              <strong id="analytics-completions">0</strong>
+            </div>
+            <span class="analytics-context" id="analytics-completions-context">No recent completions</span>
+          </article>
+        </section>
+
+        <!-- ============ OVERVIEW GRID ============ -->
         <section class="overview-grid" id="overview-charts">
-          
-          <!-- Row 2: Attention & Service Status -->
           <article class="overview-panel attention-panel">
             <div class="overview-panel-head">
               <div>

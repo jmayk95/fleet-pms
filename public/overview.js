@@ -415,6 +415,43 @@
     }).join('');
   }
 
+  function renderOperationalAnalytics(vehicles, serviceLog) {
+    const active = vehicles.filter(v => v.fleetStatus !== 'Retired');
+    const retired = vehicles.length - active.length;
+    const onTrack = active.filter(v => {
+      const bucket = bucketOf(v);
+      return bucket === 'complete' || bucket === 'on-track';
+    }).length;
+    const onTrackRate = active.length ? Math.round((onTrack / active.length) * 100) : 0;
+
+    const recordedOdometers = active
+      .map(v => Number(v.odometer))
+      .filter(value => Number.isFinite(value) && value >= 0);
+    const averageOdo = recordedOdometers.length
+      ? Math.round(recordedOdometers.reduce((sum, value) => sum + value, 0) / recordedOdometers.length)
+      : 0;
+
+    const cutoff = new Date();
+    cutoff.setHours(0, 0, 0, 0);
+    cutoff.setDate(cutoff.getDate() - 30);
+    const completions = (Array.isArray(serviceLog) ? serviceLog : []).filter(entry => {
+      if (!entry.completedAt) return false;
+      const completed = new Date(entry.completedAt);
+      return !Number.isNaN(completed.getTime()) && completed >= cutoff;
+    }).length;
+
+    setText('#analytics-active', formatNum(active.length));
+    setText('#analytics-active-context', `${formatNum(retired)} retired`);
+    setText('#analytics-on-track', `${onTrackRate}%`);
+    setText('#analytics-on-track-context', `${formatNum(onTrack)} of ${formatNum(active.length)} active`);
+    setText('#analytics-average-odo', `${formatNum(averageOdo)} km`);
+    setText('#analytics-mileage-context', `${recordedOdometers.length} recorded`);
+    setText('#analytics-completions', formatNum(completions));
+    setText('#analytics-completions-context', completions
+      ? `${formatNum(Math.ceil(completions / 30))} per day avg`
+      : 'No recent completions');
+  }
+
   /* ---------- Main render ---------- */
 
   function render() {
@@ -424,6 +461,7 @@
     const serviceLogFailed = ctx.getServiceLogLoadFailed ? ctx.getServiceLogLoadFailed() : false;
 
     renderMetrics(vehicles);
+    renderOperationalAnalytics(vehicles, serviceLog);
     renderStatusMix(vehicles);
     renderAttentionList(vehicles);
     renderRecentActivity(serviceLog, serviceLogFailed);
