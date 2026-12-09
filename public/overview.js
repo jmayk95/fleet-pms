@@ -411,16 +411,16 @@
         datasets: [{
           data: [counts.complete, counts['on-track'], counts['due-soon'], counts.overdue],
           backgroundColor: [
-            'rgba(74, 156, 108, 0.78)',
-            'rgba(0, 132, 201, 0.78)',
-            'rgba(243, 128, 32, 0.78)',
-            'rgba(228, 41, 38, 0.78)'
+            'rgba(34, 197, 112, 0.94)',
+            'rgba(0, 166, 255, 0.94)',
+            'rgba(255, 157, 32, 0.94)',
+            'rgba(255, 61, 72, 0.94)'
           ],
-          borderColor: 'rgba(255, 255, 255, 0.88)',
-          borderWidth: 2,
-          borderRadius: 5,
-          spacing: 2,
-          hoverOffset: 7
+          borderColor: 'rgba(255, 255, 255, 0.98)',
+          borderWidth: 3,
+          borderRadius: 6,
+          spacing: 3,
+          hoverOffset: 9
         }]
       },
       options: {

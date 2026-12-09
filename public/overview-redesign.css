@@ -204,18 +204,20 @@ body[data-active-view="overview"] #main-content .page-heading h1 {
   background:
     conic-gradient(
       from 218deg,
-      rgba(255, 255, 255, 0.8) 0deg,
-      rgba(255, 255, 255, 0.16) 38deg,
-      transparent 105deg,
-      rgba(255, 255, 255, 0.05) 180deg,
-      rgba(29, 55, 84, 0.18) 238deg,
-      rgba(255, 255, 255, 0.12) 294deg,
-      rgba(255, 255, 255, 0.8) 360deg
+      rgba(255, 255, 255, 0.98) 0deg,
+      rgba(255, 255, 255, 0.34) 28deg,
+      rgba(255, 255, 255, 0.02) 88deg,
+      transparent 142deg,
+      rgba(22, 57, 91, 0.12) 210deg,
+      rgba(255, 255, 255, 0.26) 276deg,
+      rgba(255, 255, 255, 0.98) 360deg
     ),
-    radial-gradient(ellipse at 34% 4%, rgba(255, 255, 255, 0.5), transparent 48%);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 20px), #000 calc(100% - 16px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 20px), #000 calc(100% - 16px));
-  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.5));
+    radial-gradient(ellipse at 34% 2%, rgba(255, 255, 255, 0.78), transparent 43%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 23px), #000 calc(100% - 16px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 23px), #000 calc(100% - 16px));
+  filter:
+    drop-shadow(0 0 7px rgba(255, 255, 255, 0.72))
+    drop-shadow(0 0 13px rgba(70, 190, 255, 0.2));
 }
 
 #overview-charts .status-panel .chart-canvas-wrap canvas {
@@ -353,8 +355,9 @@ body[data-active-view="overview"] #main-content .page-heading h1 {
 }
 
 #service-status-bike {
-  width: 78%;
-  height: 66%;
+  width: 98%;
+  height: 80%;
+  margin-bottom: -7px;
   object-fit: contain;
   filter: drop-shadow(0 5px 7px rgba(27, 38, 58, 0.26));
   transition: opacity 180ms ease, transform 180ms ease;
