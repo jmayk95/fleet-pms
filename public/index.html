@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
   <link rel="icon" type="image/webp" href="e88-logo.webp" />
 
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
 
   <!-- ============ STYLES ============ -->
@@ -237,6 +237,12 @@
           </div>
           <div class="page-heading-actions">
 
+            <label class="dashboard-search" aria-label="Search fleet" id="dashboard-search-wrap">
+              <i data-lucide="search"></i>
+              <input id="dashboard-search" type="search" placeholder="Search vehicles, VIN, or plate..." autocomplete="off" />
+              <kbd>⌘K</kbd>
+            </label>
+
             <button class="button button-primary" id="add-vehicle" type="button" hidden style="margin-right: 8px;">
               <i data-lucide="plus"></i> Add vehicle
             </button>
@@ -298,6 +304,21 @@
           </div>
         </section>
 
+        <section class="dashboard-hero" id="dashboard-hero" aria-labelledby="dashboard-title">
+          <div class="dashboard-hero-copy">
+            <span class="dashboard-greeting" id="dashboard-greeting">Good day</span>
+            <h2 id="dashboard-title">Fleet Dashboard</h2>
+            <p>Real-time overview of your fleet operations</p>
+            <span class="dashboard-tagline"><i data-lucide="leaf"></i> Smarter fleet. Greener tomorrow.</span>
+          </div>
+          <div class="dashboard-bike-stage" aria-hidden="true">
+            <img class="dashboard-bike dashboard-bike-dark" src="images/d400-black-profile.webp" alt="" />
+            <img class="dashboard-bike dashboard-bike-light" src="images/d400-white-profile.webp" alt="" />
+            <span class="dashboard-headlight-glow"></span>
+            <span class="dashboard-ground-shadow"></span>
+          </div>
+        </section>
+
         <section class="network-status" id="offline-status" role="status" aria-live="polite" hidden>
           <span class="network-status-icon"><i data-lucide="wifi-off"></i></span>
           <div>
@@ -343,74 +364,61 @@
         </section>
 
         <!-- ============ OVERVIEW METRICS ============ -->
-        <section class="metrics" id="metrics">
-          <article class="metric metric-health-hero">
-            <div class="health-hero-left">
-              <div class="health-hero-label">Fleet health score</div>
-              <div class="health-hero-value">
-                <strong id="health-score-value">--</strong>
-                <span class="health-hero-suffix">/ 100</span>
-              </div>
-              <div class="health-hero-status" id="health-score-status">Calculating…</div>
-            </div>
-            <div class="health-hero-ring">
-              <svg viewBox="0 0 44 44" class="health-ring-svg">
-                <circle cx="22" cy="22" r="18" class="health-ring-track" />
-                <circle cx="22" cy="22" r="18" class="health-ring-bar" id="health-ring-bar" />
-              </svg>
-            </div>
-          </article>
-
+        <section class="metrics dashboard-kpis" id="metrics" aria-label="Fleet key performance indicators">
           <article class="metric metric-total">
-            <div class="metric-top"><span>Total vehicles</span><i data-lucide="truck"></i></div>
-            <div class="metric-body">
-              <strong id="metric-total">0</strong>
-              <span class="metric-note">in fleet</span>
-            </div>
-            <div class="metric-sparkline"><canvas id="spark-total" height="24"></canvas></div>
-            <div class="metric-foot">
-              <span class="metric-delta delta-up" id="delta-total">↑ 0</span>
-              <span class="metric-delta-label">vs last snapshot</span>
-            </div>
+            <div class="dashboard-kpi-top"><span class="dashboard-kpi-icon tone-violet"><i data-lucide="truck"></i></span><span class="dashboard-kpi-trend" id="delta-total">Live</span></div>
+            <strong class="dashboard-kpi-value" id="metric-total">0</strong>
+            <span class="dashboard-kpi-label">Total fleet</span>
+            <svg class="dashboard-kpi-wave tone-violet" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 29 C18 26 22 17 40 20 S63 32 80 22 105 8 121 14 143 25 160 8 V36 H0Z" /><path d="M0 28 C18 25 22 16 40 19 S63 31 80 21 105 7 121 13 143 24 160 7" /></svg>
           </article>
-
-          <article class="metric metric-overdue">
-            <div class="metric-top"><span>Overdue</span><i data-lucide="triangle-alert"></i></div>
-            <div class="metric-body">
-              <strong id="metric-overdue">0</strong>
-              <span class="metric-note">vehicles</span>
-            </div>
-            <div class="metric-sparkline"><canvas id="spark-overdue" height="24"></canvas></div>
-            <div class="metric-foot">
-              <span class="metric-delta delta-down" id="delta-overdue">↓ 0</span>
-              <span class="metric-delta-label">vs last snapshot</span>
-            </div>
+          <article class="metric metric-active">
+            <div class="dashboard-kpi-top"><span class="dashboard-kpi-icon tone-green"><i data-lucide="circle-check"></i></span><span class="dashboard-kpi-trend">Fleet status</span></div>
+            <strong class="dashboard-kpi-value" id="metric-active">0</strong>
+            <span class="dashboard-kpi-label">Active units</span>
+            <svg class="dashboard-kpi-wave tone-green" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26 C17 28 24 17 42 21 S62 27 81 18 105 22 120 12 142 16 160 5 V36 H0Z" /><path d="M0 25 C17 27 24 16 42 20 S62 26 81 17 105 21 120 11 142 15 160 4" /></svg>
           </article>
-
+          <article class="metric metric-hold">
+            <div class="dashboard-kpi-top"><span class="dashboard-kpi-icon tone-amber"><i data-lucide="pause-circle"></i></span><span class="dashboard-kpi-trend">Fleet status</span></div>
+            <strong class="dashboard-kpi-value" id="metric-hold">0</strong>
+            <span class="dashboard-kpi-label">Maintenance hold</span>
+            <svg class="dashboard-kpi-wave tone-amber" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 C19 22 25 29 43 20 S64 13 82 22 105 29 121 18 144 11 160 16 V36 H0Z" /><path d="M0 24 C19 21 25 28 43 19 S64 12 82 21 105 28 121 17 144 10 160 15" /></svg>
+          </article>
           <article class="metric metric-upcoming">
-            <div class="metric-top"><span>Due soon</span><i data-lucide="calendar-clock"></i></div>
-            <div class="metric-body">
-              <strong id="metric-upcoming">0</strong>
-              <span class="metric-note">vehicles</span>
-            </div>
-            <div class="metric-sparkline"><canvas id="spark-upcoming" height="24"></canvas></div>
-            <div class="metric-foot">
-              <span class="metric-delta delta-flat" id="delta-upcoming">— 0</span>
-              <span class="metric-delta-label">vs last snapshot</span>
-            </div>
+            <div class="dashboard-kpi-top"><span class="dashboard-kpi-icon tone-rose"><i data-lucide="calendar-clock"></i></span><span class="dashboard-kpi-trend" id="delta-upcoming">Live</span></div>
+            <strong class="dashboard-kpi-value" id="metric-upcoming">0</strong>
+            <span class="dashboard-kpi-label">Due for PMS</span>
+            <svg class="dashboard-kpi-wave tone-rose" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 29 C16 22 28 27 43 18 S66 12 81 21 104 25 120 15 143 20 160 7 V36 H0Z" /><path d="M0 28 C16 21 28 26 43 17 S66 11 81 20 104 24 120 14 143 19 160 6" /></svg>
+          </article>
+          <article class="metric metric-overdue">
+            <div class="dashboard-kpi-top"><span class="dashboard-kpi-icon tone-teal"><i data-lucide="triangle-alert"></i></span><span class="dashboard-kpi-trend" id="delta-overdue">Live</span></div>
+            <strong class="dashboard-kpi-value" id="metric-overdue">0</strong>
+            <span class="dashboard-kpi-label">Overdue PMS</span>
+            <svg class="dashboard-kpi-wave tone-teal" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 27 C17 31 26 14 43 22 S66 30 81 20 106 9 121 17 144 14 160 5 V36 H0Z" /><path d="M0 26 C17 30 26 13 43 21 S66 29 81 19 106 8 121 16 144 13 160 4" /></svg>
           </article>
         </section>
 
         <!-- ============ OVERVIEW GRID ============ -->
-        <section class="overview-grid" id="overview-charts">
-          <article class="overview-panel attention-panel">
+        <section class="overview-grid dashboard-panels" id="overview-charts">
+          <article class="overview-panel attention-panel performance-panel">
             <div class="overview-panel-head">
-              <div>
-                <h2>Fleet service trends</h2>
-              </div>
-              <i data-lucide="chart-no-axes-combined"></i>
+              <div><h2>Fleet Performance</h2><p class="dashboard-panel-subtitle">Preventive maintenance health</p></div>
+              <label class="dashboard-period-control">
+                <span class="sr-only">Trend period</span>
+                <select id="fleet-trend-period" class="dashboard-period-select" aria-label="Fleet trend period">
+                  <option value="6">Last 6 Months</option>
+                  <option value="12">Last 12 Months</option>
+                </select>
+              </label>
             </div>
-            <div class="fleet-trend-summary" id="fleet-trend-summary">Maintenance snapshot history</div>
+            <div class="performance-score">
+              <div><strong id="health-score-value">--</strong><span>%</span><p>PMS compliance</p></div>
+              <span class="performance-score-status" id="health-score-status">Calculating…</span>
+              <svg viewBox="0 0 44 44" class="health-ring-svg" aria-hidden="true">
+                <circle cx="22" cy="22" r="18" class="health-ring-track" />
+                <circle cx="22" cy="22" r="18" class="health-ring-bar" id="health-ring-bar" />
+              </svg>
+            </div>
+            <div class="fleet-trend-summary" id="fleet-trend-summary">Snapshot history</div>
             <div class="fleet-trend-chart-wrap">
               <canvas id="fleet-trend-chart" aria-label="Fleet maintenance status trends"></canvas>
             </div>
@@ -421,58 +429,47 @@
             </div>
           </article>
 
-          <article class="chart-panel customer-panel">
-            <div class="chart-heading">
-              <div>
-                <h2>Fleet by customer</h2>
+          <article class="chart-panel status-panel">
+            <div class="chart-heading"><div><h2>Fleet Status Distribution</h2></div><i data-lucide="chart-pie"></i></div>
+            <div class="chart-canvas-wrap dashboard-status-chart">
+              <canvas id="service-status-chart" aria-label="Fleet status distribution chart"></canvas>
+              <div class="chart-center-label dashboard-chart-center">
+                <strong id="pie-center-value">0</strong><span id="pie-center-caption">Total fleet</span>
               </div>
-              <i data-lucide="users"></i>
             </div>
-            <div class="customer-summary" id="customer-summary" aria-label="Customer fleet summary"></div>
-            <div class="customer-status-legend" aria-label="Customer status counts">
-              <span><i class="is-complete"></i>Complete</span>
-              <span><i class="is-on-track"></i>On track</span>
-              <span><i class="is-due-soon"></i>Due soon</span>
-              <span><i class="is-overdue"></i>Overdue</span>
+            <div class="chart-status-actions dashboard-status-legend" id="chart-status-actions" role="group" aria-label="View vehicles by fleet status">
+              <button type="button" data-fleet-status="In Service - Due PM"><i class="chart-status-dot is-due-soon"></i><span>In Service · Due PM</span><strong>0</strong></button>
+              <button type="button" data-fleet-status="Active"><i class="chart-status-dot is-on-track"></i><span>Active</span><strong>0</strong></button>
+              <button type="button" data-fleet-status="Maintenance Hold"><i class="chart-status-dot is-overdue"></i><span>Maintenance hold</span><strong>0</strong></button>
+              <button type="button" data-fleet-status="Retired"><i class="chart-status-dot is-complete"></i><span>Retired</span><strong>0</strong></button>
             </div>
-            <ul class="customer-list" id="customer-list" aria-label="Vehicle count by customer"></ul>
           </article>
 
           <article class="overview-panel activity-panel">
             <div class="overview-panel-head">
-              <div>
-                <h2>Recent completions</h2>
+              <div><h2>Recent Activities</h2><p class="dashboard-panel-subtitle">Latest fleet updates</p></div>
+              <button class="dashboard-view-all" id="activity-view-all" type="button">View all <i data-lucide="arrow-up-right"></i></button>
+            </div>
+            <div class="dashboard-overview-tabs" role="tablist" aria-label="Overview details">
+              <button type="button" class="is-active" id="activity-tab-button" role="tab" aria-selected="true" aria-controls="activity-tab-panel">Activity</button>
+              <button type="button" id="customers-tab-button" role="tab" aria-selected="false" aria-controls="customers-tab-panel">Customers</button>
+            </div>
+            <div id="activity-tab-panel" class="dashboard-tab-panel" role="tabpanel" aria-labelledby="activity-tab-button">
+              <div class="section-load-status" id="service-log-load-status" role="status" aria-live="polite" hidden>
+                <span>Recent service activity could not be loaded. Retry this section without reloading the fleet.</span>
+                <button type="button" class="section-retry" id="service-log-retry">Retry</button>
               </div>
-              <i data-lucide="history"></i>
+              <ul class="activity-list" id="recent-activity-list"></ul>
             </div>
-            <div class="section-load-status" id="service-log-load-status" role="status" aria-live="polite" hidden>
-              <span>Recent service activity could not be loaded. Retry this section without reloading the fleet.</span>
-              <button type="button" class="section-retry" id="service-log-retry">Retry</button>
-            </div>
-            <ul class="activity-list" id="recent-activity-list"></ul>
-          </article>
-
-          <article class="chart-panel status-panel">
-            <div class="chart-heading">
-              <div>
-                <h2>Service status</h2>
+            <div id="customers-tab-panel" class="dashboard-tab-panel dashboard-customer-tab" role="tabpanel" aria-labelledby="customers-tab-button" hidden>
+              <div class="customer-summary" id="customer-summary" aria-label="Customer fleet summary"></div>
+              <div class="customer-status-legend" aria-label="Customer status counts">
+                <span><i class="is-complete"></i>Complete</span><span><i class="is-on-track"></i>On track</span>
+                <span><i class="is-due-soon"></i>Due soon</span><span><i class="is-overdue"></i>Overdue</span>
               </div>
-              <i data-lucide="chart-pie"></i>
-            </div>
-            <div class="chart-canvas-wrap">
-              <canvas id="service-status-chart"></canvas>
-              <div class="chart-center-label">
-                <img id="service-status-bike" src="images/d400-blue-profile.webp" alt="Fleet motorcycle" />
-              </div>
-            </div>
-            <div class="chart-status-actions" id="chart-status-actions" role="group" aria-label="View vehicles by maintenance status">
-              <button type="button" data-pm-status="Complete"><span class="chart-status-dot is-complete"></span>Complete <strong>0</strong></button>
-              <button type="button" data-pm-status="On Track"><span class="chart-status-dot is-on-track"></span>On track <strong>0</strong></button>
-              <button type="button" data-pm-status="Due Soon"><span class="chart-status-dot is-due-soon"></span>Due soon <strong>0</strong></button>
-              <button type="button" data-pm-status="Overdue"><span class="chart-status-dot is-overdue"></span>Overdue <strong>0</strong></button>
+              <ul class="customer-list" id="customer-list" aria-label="Vehicle count by customer"></ul>
             </div>
           </article>
-
         </section>
 
         <dialog class="overview-detail-dialog" id="overview-detail-dialog" aria-labelledby="overview-detail-title">

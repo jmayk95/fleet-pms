@@ -40,6 +40,8 @@ function applyTheme(theme, persist = false) {
   );
 
   const toggle = document.getElementById('theme-toggle');
+  const greeting = document.getElementById('dashboard-greeting');
+  if (greeting) greeting.textContent = selectedTheme === 'dark' ? 'Good Afternoon 👋' : 'Good Morning 👋';
   if (toggle) {
     const isDark = selectedTheme === 'dark';
     toggle.setAttribute('aria-pressed', String(isDark));
@@ -62,6 +64,7 @@ applyTheme(readThemePreference());
 document.getElementById('theme-toggle')?.addEventListener('click', () => {
   const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   applyTheme(nextTheme, true);
+  if (activeView === 'overview') window.OverviewView?.render();
 });
 
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', (event) => {
@@ -71,6 +74,7 @@ window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change',
     console.warn('[Fleetline] Could not read theme preference:', error);
   }
   applyTheme(event.matches ? 'dark' : 'light');
+  if (activeView === 'overview') window.OverviewView?.render();
 });
 
 /* ============ JOB ORDER MARKERS ============ */
@@ -1302,6 +1306,7 @@ function setActiveView(view) {
   document.querySelector('.page-subtitle').textContent = titles[view][1];
   document.querySelector('#metrics').hidden = view !== 'overview';
   document.querySelector('#overview-charts').hidden = view !== 'overview';
+  document.querySelector('#dashboard-hero').hidden = view !== 'overview';
   document.querySelector('#fleet-section').hidden = view !== 'vehicles';
   document.querySelector('#service-section').hidden = view !== 'service';
   document.querySelector('#calendar-section').hidden = view !== 'calendar';
@@ -1309,6 +1314,25 @@ function setActiveView(view) {
   if (view !== 'vehicles') window.VehiclesView?.clearBulkSelection?.();
   render();
 }
+
+const dashboardSearch = document.querySelector('#dashboard-search');
+dashboardSearch?.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || !dashboardSearch.value.trim()) return;
+  const search = document.querySelector('#vehicle-search');
+  if (!search) return;
+  setActiveView('vehicles');
+  search.value = dashboardSearch.value.trim();
+  search.dispatchEvent(new Event('input', { bubbles: true }));
+  search.blur();
+});
+
+document.addEventListener('keydown', event => {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    dashboardSearch?.focus();
+    dashboardSearch?.select();
+  }
+});
 
 /* ============ AUTH ============ */
 function loadUser() { try { const s = JSON.parse(localStorage.getItem(USER_STORAGE_KEY)); return s && s.email ? s : null; } catch { return null; } }
@@ -2871,11 +2895,13 @@ window.Fleetline = {
   openServiceHistoryDrawer
 };
 const activityDialog = document.querySelector('#activity-dialog');
-document.querySelector('#activity-jump').addEventListener('click', () => {
+function openActivityDialog() {
   renderActivityFeed();
   activityDialog.showModal();
   if (window.lucide) window.lucide.createIcons();
-});
+}
+document.querySelector('#activity-jump').addEventListener('click', openActivityDialog);
+document.querySelector('#activity-view-all')?.addEventListener('click', openActivityDialog);
 document.querySelector('.activity-close').addEventListener('click', () => activityDialog.close());
 activityDialog.addEventListener('click', e => { if (e.target === activityDialog) activityDialog.close(); });
 

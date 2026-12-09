@@ -5,14 +5,7 @@
   let ctx = null;
   const charts = {};
   let chartLibrary;
-  let bikeRotationTimer;
-  const bikeImages = Object.entries(import.meta.glob('./images/*-profile.webp', {
-    eager: true,
-    query: '?url',
-    import: 'default'
-  }))
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([, imageUrl]) => imageUrl);
+  let trendMonths = 6;
 
   function getChartConstructor() {
     if (!chartLibrary) chartLibrary = import('chart.js/auto').then(module => module.default);
@@ -23,14 +16,29 @@
     const canvas = document.getElementById('fleet-trend-chart');
     const summary = document.getElementById('fleet-trend-summary');
     if (!canvas) return;
+    const cutoff = new Date();
+    cutoff.setMonth(cutoff.getMonth() - trendMonths);
     const snapshots = Array.isArray(history)
-      ? history.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).slice(-12)
+      ? history
+        .filter(snapshot => {
+          const date = new Date(`${snapshot.date}T00:00:00`);
+          return !Number.isNaN(date.getTime()) && date >= cutoff;
+        })
+        .slice()
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)))
       : [];
     if (summary) {
-      summary.textContent = snapshots.length > 1
-        ? `Last ${snapshots.length} fleet snapshots`
-        : 'More snapshots will build your trend line';
+      summary.textContent = snapshots.length
+        ? `Last ${trendMonths} months · ${snapshots.length} snapshot${snapshots.length === 1 ? '' : 's'}`
+        : `No snapshots in the last ${trendMonths} months`;
     }
+    const rootStyle = getComputedStyle(document.documentElement);
+    const chartPrimary = rootStyle.getPropertyValue('--tone-blue').trim() || '#7589e8';
+    const chartRed = rootStyle.getPropertyValue('--tone-rose').trim() || '#e8798e';
+    const chartAmber = rootStyle.getPropertyValue('--tone-amber').trim() || '#d99b42';
+    const chartMuted = rootStyle.getPropertyValue('--muted').trim() || '#8792a5';
+    const chartText = rootStyle.getPropertyValue('--text').trim() || '#202839';
+    const chartPanel = rootStyle.getPropertyValue('--panel').trim() || '#ffffff';
 
     updateChart('fleetTrend', canvas, {
       type: 'line',
@@ -45,9 +53,9 @@
           {
             label: 'Overdue',
             data: snapshots.map(snapshot => Number(snapshot.overdue) || 0),
-            borderColor: '#e42926',
-            backgroundColor: 'rgba(228, 41, 38, 0.12)',
-            pointBackgroundColor: '#e42926',
+            borderColor: chartRed,
+            backgroundColor: `${chartRed}20`,
+            pointBackgroundColor: chartRed,
             pointRadius: 2,
             tension: 0.35,
             borderWidth: 2
@@ -55,9 +63,9 @@
           {
             label: 'Due soon',
             data: snapshots.map(snapshot => Number(snapshot.dueSoon) || 0),
-            borderColor: '#f38020',
-            backgroundColor: 'rgba(243, 128, 32, 0.12)',
-            pointBackgroundColor: '#f38020',
+            borderColor: chartAmber,
+            backgroundColor: `${chartAmber}20`,
+            pointBackgroundColor: chartAmber,
             pointRadius: 2,
             tension: 0.35,
             borderWidth: 2
@@ -65,9 +73,9 @@
           {
             label: 'Total fleet',
             data: snapshots.map(snapshot => Number(snapshot.total) || 0),
-            borderColor: '#0084c9',
-            backgroundColor: 'rgba(0, 132, 201, 0.10)',
-            pointBackgroundColor: '#0084c9',
+            borderColor: chartPrimary,
+            backgroundColor: `${chartPrimary}1a`,
+            pointBackgroundColor: chartPrimary,
             pointRadius: 2,
             tension: 0.35,
             borderWidth: 2
@@ -80,18 +88,25 @@
         interaction: { intersect: false, mode: 'index' },
         plugins: {
           legend: { display: false },
-          tooltip: { enabled: true }
+          tooltip: {
+            enabled: true,
+            backgroundColor: chartPanel,
+            titleColor: chartText,
+            bodyColor: chartText,
+            borderColor: `${chartMuted}40`,
+            borderWidth: 1
+          }
         },
         scales: {
           x: {
             grid: { display: false },
-            ticks: { maxTicksLimit: 6, color: '#777d89', font: { size: 9 } },
+            ticks: { maxTicksLimit: 6, color: chartMuted, font: { size: 10 } },
             border: { display: false }
           },
           y: {
             beginAtZero: true,
-            grid: { color: 'rgba(120, 130, 145, 0.12)' },
-            ticks: { precision: 0, color: '#777d89', font: { size: 9 } },
+            grid: { color: `${chartMuted}24` },
+            ticks: { precision: 0, color: chartMuted, font: { size: 10 } },
             border: { display: false }
           }
         }
@@ -114,10 +129,30 @@
 
   function init(options) {
     ctx = options || {};
-    startBikeRotation();
+    document.getElementById('fleet-trend-period')?.addEventListener('change', event => {
+      trendMonths = Number(event.target.value) === 12 ? 12 : 6;
+      renderFleetTrend(ctx.getHistory ? ctx.getHistory() : []);
+    });
+
+    document.querySelectorAll('.dashboard-overview-tabs [role="tab"]').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const showCustomers = tab.id === 'customers-tab-button';
+        document.querySelectorAll('.dashboard-overview-tabs [role="tab"]').forEach(item => {
+          const selected = item === tab;
+          item.classList.toggle('is-active', selected);
+          item.setAttribute('aria-selected', String(selected));
+          item.tabIndex = selected ? 0 : -1;
+        });
+        document.getElementById('activity-tab-panel').hidden = showCustomers;
+        document.getElementById('customers-tab-panel').hidden = !showCustomers;
+      });
+    });
+
     const metricFilters = [
       ['.metric-overdue', 'Overdue'],
-      ['.metric-upcoming', 'Due Soon']
+      ['.metric-upcoming', 'Due Soon'],
+      ['.metric-active', 'Active'],
+      ['.metric-hold', 'Maintenance Hold']
     ];
     metricFilters.forEach(([selector, status]) => {
       const card = document.querySelector(selector);
@@ -125,16 +160,20 @@
       card.tabIndex = 0;
       card.setAttribute('role', 'button');
       card.setAttribute('aria-label', `Show ${status.toLowerCase()} vehicles`);
-      card.addEventListener('click', () => showVehicleDetails({ status }));
+      card.addEventListener('click', () => {
+        if (status === 'Active') showVehicleDetails({ fleetGroup: 'active' });
+        else if (status === 'Maintenance Hold') showVehicleDetails({ fleetStatus: 'Maintenance Hold' });
+        else showVehicleDetails({ status });
+      });
       card.addEventListener('keydown', event => {
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault();
-        showVehicleDetails({ status });
+        card.click();
       });
     });
     document.getElementById('chart-status-actions')?.addEventListener('click', event => {
-      const button = event.target.closest('button[data-pm-status]');
-      if (button && !button.disabled) showVehicleDetails({ status: button.dataset.pmStatus });
+      const button = event.target.closest('button[data-fleet-status]');
+      if (button && !button.disabled) showVehicleDetails({ fleetStatuses: button.dataset.fleetStatus.split('|') });
     });
     document.getElementById('customer-list')?.addEventListener('click', event => {
       const button = event.target.closest('button[data-customer]');
@@ -148,8 +187,9 @@
         true
       );
       if (!points?.length) return;
-      const status = ['Complete', 'On Track', 'Due Soon', 'Overdue'][points[0].index];
-      if (status) showVehicleDetails({ status });
+      const status = charts.statusMix?.data.labels[points[0].index];
+      const matched = (ctx?.getVehicles?.() || []).filter(vehicle => fleetStatusGroup(vehicle) === status);
+      if (status) showVehicleDetails({ fleetIds: matched.map(vehicle => vehicle.id), title: status });
     });
 
     const detailsDialog = document.getElementById('overview-detail-dialog');
@@ -159,22 +199,7 @@
     });
   }
 
-  function startBikeRotation() {
-    const image = document.getElementById('service-status-bike');
-    if (!image || bikeRotationTimer || !bikeImages.length) return;
-    let index = 0;
-    image.src = bikeImages[index];
-    bikeRotationTimer = window.setInterval(() => {
-      index = (index + 1) % bikeImages.length;
-      image.classList.add('is-changing');
-      window.setTimeout(() => {
-        image.src = bikeImages[index];
-        image.classList.remove('is-changing');
-      }, 180);
-    }, 3500);
-  }
-
-  function showVehicleDetails({ status, customer }) {
+  function showVehicleDetails({ status, customer, fleetStatus, fleetStatuses, fleetGroup, fleetIds, title: customTitle }) {
     const dialog = document.getElementById('overview-detail-dialog');
     const title = document.getElementById('overview-detail-title');
     const summary = document.getElementById('overview-detail-summary');
@@ -182,8 +207,13 @@
     if (!dialog || !title || !summary || !list) return;
 
     const vehicles = (ctx?.getVehicles?.() || []).filter(vehicle => {
+      if (fleetIds && !fleetIds.includes(vehicle.id)) return false;
+      if (fleetStatus && vehicle.fleetStatus !== fleetStatus) return false;
+      if (fleetStatuses && !fleetStatuses.includes(fleetStatusGroup(vehicle))) return false;
+      if (fleetGroup === 'active' && fleetStatusGroup(vehicle) !== 'Active') return false;
       if (status) {
         if (vehicle.fleetStatus === 'Retired') return false;
+        if (vehicle.fleetStatus === 'Maintenance Hold') return false;
         const bucket = bucketOf(vehicle);
         const labels = {
           complete: 'Complete',
@@ -198,10 +228,10 @@
     });
 
     const escape = window.FleetUtils.escapeHtml;
-    const heading = customer !== undefined ? customer || 'Unassigned' : status;
-    title.textContent = customer !== undefined ? heading : `${status} vehicles`;
+    const heading = customer !== undefined ? customer || 'Unassigned' : customTitle || status;
+    title.textContent = customer !== undefined ? heading : `${heading || 'Fleet'} vehicles`;
     document.getElementById('overview-detail-kicker').textContent =
-      customer !== undefined ? 'CUSTOMER FLEET' : 'MAINTENANCE STATUS';
+      customer !== undefined ? 'CUSTOMER FLEET' : fleetStatus || fleetStatuses || fleetGroup || fleetIds ? 'FLEET STATUS' : 'MAINTENANCE STATUS';
     summary.textContent = `${formatNum(vehicles.length)} vehicle${vehicles.length === 1 ? '' : 's'} · click a vehicle to view its profile`;
 
     list.innerHTML = vehicles.length
@@ -240,6 +270,13 @@
   function bucketOf(v) {
     if (v.fleetStatus === 'Retired') return 'retired';
     return window.FleetUtils.getDerivedServiceStatus(v).overviewBucket;
+  }
+
+  function fleetStatusGroup(vehicle) {
+    if (vehicle.fleetStatus === 'Retired') return 'Retired';
+    if (vehicle.fleetStatus === 'Maintenance Hold') return 'Maintenance Hold';
+    if (vehicle.fleetStatus === 'In Service - Due PM') return 'In Service - Due PM';
+    return 'Active';
   }
 
   function fleetHealthScore(vehicles) {
@@ -287,10 +324,12 @@
   /* ---------- Renderers ---------- */
 
   function renderMetrics(vehicles) {
-    const active = vehicles.filter(v => v.fleetStatus !== 'Retired');
     const total = vehicles.length;
-    const overdue = active.filter(v => bucketOf(v) === 'overdue').length;
-    const dueSoon = active.filter(v => bucketOf(v) === 'due-soon').length;
+    const active = vehicles.filter(v => fleetStatusGroup(v) === 'Active').length;
+    const hold = vehicles.filter(v => v.fleetStatus === 'Maintenance Hold').length;
+    const eligible = vehicles.filter(v => v.fleetStatus !== 'Retired' && v.fleetStatus !== 'Maintenance Hold');
+    const overdue = eligible.filter(v => bucketOf(v) === 'overdue').length;
+    const dueSoon = eligible.filter(v => bucketOf(v) === 'due-soon').length;
 
     const score = fleetHealthScore(vehicles);
     const status = healthStatus(score);
@@ -308,6 +347,8 @@
     }
 
     setText('#metric-total', formatNum(total));
+    setText('#metric-active', formatNum(active));
+    setText('#metric-hold', formatNum(hold));
     setText('#metric-overdue', formatNum(overdue));
     setText('#metric-upcoming', formatNum(dueSoon));
 
@@ -373,62 +414,68 @@
   }
 
   function renderStatusMix(vehicles) {
-    const counts = { complete: 0, 'on-track': 0, 'due-soon': 0, overdue: 0 };
-    vehicles.forEach(v => {
-      if (v.fleetStatus === 'Retired') return;
-      const b = bucketOf(v);
-      if (counts[b] !== undefined) counts[b]++;
-    });
+    const labels = ['In Service - Due PM', 'Active', 'Maintenance Hold', 'Retired'];
+    const groups = labels.map(label => vehicles.filter(vehicle => fleetStatusGroup(vehicle) === label));
+    const counts = groups.map(group => group.length);
 
     const canvas = document.getElementById('service-status-chart');
     if (!canvas) return;
-    const total = counts.complete + counts['on-track'] + counts['due-soon'] + counts.overdue;
+    const rootStyle = getComputedStyle(document.documentElement);
+    const chartMuted = rootStyle.getPropertyValue('--muted').trim() || '#8792a5';
+    const chartText = rootStyle.getPropertyValue('--text').trim() || '#202839';
+    const chartPanel = rootStyle.getPropertyValue('--panel').trim() || '#ffffff';
+    const total = vehicles.length;
     const centerVal = document.getElementById('pie-center-value');
     const centerCap = document.getElementById('pie-center-caption');
     if (centerVal) centerVal.textContent = formatNum(total);
-    if (centerCap) centerCap.textContent = 'vehicles';
+    if (centerCap) centerCap.textContent = 'Total fleet';
 
-    const statuses = [
-      { key: 'complete', label: 'Complete' },
-      { key: 'on-track', label: 'On Track' },
-      { key: 'due-soon', label: 'Due Soon' },
-      { key: 'overdue', label: 'Overdue' }
-    ];
     const statusActions = document.getElementById('chart-status-actions');
-    statusActions?.querySelectorAll('button[data-pm-status]').forEach(button => {
-      const status = statuses.find(item => item.label === button.dataset.pmStatus);
-      const count = status ? counts[status.key] : 0;
+    statusActions?.querySelectorAll('button[data-fleet-status]').forEach(button => {
+      const selectedGroup = button.dataset.fleetStatus === 'Active In-Service' ? 'Active' : button.dataset.fleetStatus;
+      const count = groups[labels.indexOf(selectedGroup)]?.length ?? 0;
       const countEl = button.querySelector('strong');
       if (countEl) countEl.textContent = formatNum(count);
       button.disabled = count === 0;
-      button.setAttribute('aria-label', `View ${count} ${button.dataset.pmStatus.toLowerCase()} vehicles`);
+      button.setAttribute('aria-label', `View ${count} ${selectedGroup.toLowerCase()} vehicles`);
     });
 
     updateChart('statusMix', canvas, {
       type: 'doughnut',
       data: {
-        labels: ['Complete', 'On Track', 'Due Soon', 'Overdue'],
+        labels,
         datasets: [{
-          data: [counts.complete, counts['on-track'], counts['due-soon'], counts.overdue],
+          data: counts,
           backgroundColor: [
-            'rgba(34, 197, 112, 0.94)',
-            'rgba(0, 166, 255, 0.94)',
-            'rgba(255, 157, 32, 0.94)',
-            'rgba(255, 61, 72, 0.94)'
+            getComputedStyle(document.documentElement).getPropertyValue('--tone-rose').trim() || '#d96878',
+            getComputedStyle(document.documentElement).getPropertyValue('--tone-blue').trim() || '#788be8',
+            getComputedStyle(document.documentElement).getPropertyValue('--tone-amber').trim() || '#ce9642',
+            getComputedStyle(document.documentElement).getPropertyValue('--tone-green').trim() || '#56aa7b'
           ],
-          borderColor: 'rgba(255, 255, 255, 0.98)',
-          borderWidth: 3,
-          borderRadius: 6,
-          spacing: 3,
-          hoverOffset: 9
+          borderColor: chartPanel,
+          borderWidth: 4,
+          borderRadius: 5,
+          spacing: 2,
+          hoverOffset: 7
         }]
       },
       options: {
-        cutout: '68%',
+        cutout: '74%',
+        animation: { animateRotate: true, duration: 800 },
         onHover: (event, elements) => {
           if (event.native?.target) event.native.target.style.cursor = elements.length ? 'pointer' : 'default';
         },
-        plugins: { legend: { display: false } }
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            enabled: true,
+            backgroundColor: chartPanel,
+            titleColor: chartText,
+            bodyColor: chartText,
+            borderColor: `${chartMuted}40`,
+            borderWidth: 1
+          }
+        }
       }
     });
   }

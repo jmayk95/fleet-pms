@@ -21,6 +21,12 @@
   --border-strong: rgba(190, 204, 229, 0.24);
   --surface-wash: rgba(255, 255, 255, 0.055);
   --surface-rim: rgba(240, 245, 255, 0.32);
+  --tone-violet: #9a8ff2;
+  --tone-blue: #8297f4;
+  --tone-green: #69c999;
+  --tone-amber: #e2ad59;
+  --tone-rose: #e78394;
+  --tone-teal: #62c7c0;
   --elev-1: 0 2px 8px rgba(0, 0, 0, 0.18), inset 0 1px rgba(255, 255, 255, 0.035);
   --elev-2: 0 12px 30px rgba(0, 0, 0, 0.24), inset 0 1px rgba(255, 255, 255, 0.06);
   --elev-3: 0 24px 70px rgba(0, 0, 0, 0.45), inset 0 1px rgba(255, 255, 255, 0.08);
@@ -53,6 +59,12 @@
   --border-strong: rgba(67, 83, 112, 0.22);
   --surface-wash: rgba(255, 255, 255, 0.72);
   --surface-rim: rgba(255, 255, 255, 0.92);
+  --tone-violet: #7866cc;
+  --tone-blue: #5874ce;
+  --tone-green: #378a62;
+  --tone-amber: #ac741e;
+  --tone-rose: #c04c64;
+  --tone-teal: #29877f;
   --elev-1: 0 2px 8px rgba(29, 55, 85, 0.06), inset 0 1px rgba(255, 255, 255, 0.88);
   --elev-2: 0 12px 30px rgba(29, 55, 85, 0.10), inset 0 1px rgba(255, 255, 255, 0.92);
   --elev-3: 0 24px 70px rgba(29, 55, 85, 0.20), inset 0 1px rgba(255, 255, 255, 0.95);
