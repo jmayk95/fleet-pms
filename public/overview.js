@@ -402,7 +402,7 @@
       if (b.isUnassigned) return -1;
       return b.total - a.total || a.name.localeCompare(b.name);
     });
-    list.innerHTML = sortedCustomers.slice(0, 6).map(customer => {
+    list.innerHTML = sortedCustomers.map(customer => {
       const share = vehicles.length ? Math.round(customer.total / vehicles.length * 100) : 0;
       const name = escape(customer.name);
       const customerKey = escape(customer.key);
