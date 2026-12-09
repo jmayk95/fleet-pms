@@ -1237,6 +1237,7 @@ function renderOperationalAlerts() {
 /* ============ VIEW ROUTER ============ */
 function setActiveView(view) {
   activeView = view;
+  document.body.dataset.activeView = view;
   window.Sidebar?.setActive?.(view);
   const titles = {
     overview: ['Fleet overview', 'A clear view of your fleet performance.'],
@@ -1247,6 +1248,7 @@ function setActiveView(view) {
   document.querySelector('#page-title').textContent = titles[view][0];
   document.querySelector('.page-subtitle').textContent = titles[view][1];
   document.querySelector('#metrics').hidden = view !== 'overview';
+  document.querySelector('#overview-analytics').hidden = view !== 'overview';
   document.querySelector('#overview-charts').hidden = view !== 'overview';
   document.querySelector('#fleet-section').hidden = view !== 'vehicles';
   document.querySelector('#service-section').hidden = view !== 'service';
