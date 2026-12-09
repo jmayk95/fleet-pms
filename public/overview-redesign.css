@@ -73,34 +73,73 @@ body:not([data-active-view="overview"]) .dashboard-search { display: none; }
 
 /* Hero and theme-aware profile image */
 .dashboard-hero {
+  --hero-base: #070b1f;
+  --hero-gradient-start: #070b1f;
+  --hero-gradient-end: #0b1440;
+  --hero-blue: #3b82f6;
+  --hero-blue-highlight: #60a5fa;
+  --hero-light-start: #eaf2ff;
+  --hero-light-middle: #dbe8ff;
+  --hero-light-end: #f4f8ff;
   position: relative;
   min-height: 196px;
   display: flex;
   align-items: center;
-  overflow: hidden;
-  margin-bottom: 14px;
+  overflow: visible;
+  margin-bottom: -18px;
   padding: 24px clamp(22px, 3vw, 42px);
   border: 1px solid var(--border);
   border-radius: 22px;
-  background:
-    radial-gradient(ellipse at 74% 44%, color-mix(in srgb, var(--primary) 20%, transparent), transparent 38%),
-    linear-gradient(110deg, color-mix(in srgb, var(--panel) 96%, var(--primary)), color-mix(in srgb, var(--panel-2) 85%, var(--primary)) 72%, var(--panel));
+  background-color: var(--hero-base);
   box-shadow: var(--elev-2), inset 0 1px rgba(255, 255, 255, 0.11);
   isolation: isolate;
+  transition: background-color 300ms ease, border-color 300ms ease, box-shadow 300ms ease;
 }
 
-.dashboard-hero::before {
+.dashboard-hero-scene {
   position: absolute;
-  z-index: -1;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+
+.dashboard-hero-scene-dark { opacity: 1; }
+.dashboard-hero-scene-light { opacity: 0; }
+.dashboard-hero-scene-dark::after {
+  position: absolute;
+  right: 0;
+  bottom: 22%;
+  left: 15%;
+  height: 2px;
+  content: '';
+  background: linear-gradient(90deg, transparent, var(--hero-blue) 18%, #dbeafe 52%, var(--hero-blue-highlight) 82%, transparent);
+  box-shadow: 0 0 8px var(--hero-blue), 0 0 24px color-mix(in srgb, var(--hero-blue-highlight) 80%, transparent);
+  filter: blur(1px);
+}
+.dashboard-hero-scene-light::after {
+  position: absolute;
   inset: 0;
   content: '';
-  opacity: 0.48;
   background:
-    linear-gradient(165deg, transparent 0 46%, color-mix(in srgb, var(--primary) 17%, transparent) 46.2%, transparent 47.2%),
-    linear-gradient(165deg, transparent 0 61%, color-mix(in srgb, var(--primary) 11%, transparent) 61.2%, transparent 62%),
-    radial-gradient(ellipse at 83% 92%, color-mix(in srgb, var(--primary) 19%, transparent), transparent 48%);
+    linear-gradient(to top, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.46) 13%, transparent 37%),
+    linear-gradient(to top, transparent 0 9%, rgba(110, 169, 229, 0.2) 10%, rgba(255, 255, 255, 0.42) 13%, transparent 20%);
 }
-
+.dashboard-skyline {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 72%;
+  object-fit: fill;
+  opacity: 0.35;
+  pointer-events: none;
+}
+.dashboard-hero-scene-dark,
+.dashboard-hero-scene-light { pointer-events: none; }
 .dashboard-hero-copy { position: relative; z-index: 3; max-width: 54%; }
 .dashboard-greeting {
   display: inline-flex;
@@ -134,7 +173,7 @@ body:not([data-active-view="overview"]) .dashboard-search { display: none; }
   text-transform: uppercase;
 }
 .dashboard-tagline svg { width: 15px; height: 15px; color: var(--tone-green); }
-.dashboard-bike-stage { position: absolute; z-index: 1; inset: 0 3% 0 auto; width: min(52%, 580px); }
+.dashboard-bike-stage { position: absolute; z-index: 2; inset: 0 3% 0 auto; width: min(52%, 580px); pointer-events: none; }
 .dashboard-bike {
   position: absolute;
   z-index: 2;
@@ -148,9 +187,24 @@ body:not([data-active-view="overview"]) .dashboard-search { display: none; }
   filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.28));
 }
 .dashboard-bike-light, .dashboard-headlight-glow, .dashboard-ground-shadow { display: none; }
+:root[data-theme="dark"] .dashboard-hero {
+  --hero-base: #070b1f;
+  --hero-gradient-start: #070b1f;
+  --hero-gradient-end: #0b1440;
+  --hero-blue: #3b82f6;
+  --hero-blue-highlight: #60a5fa;
+}
+:root[data-theme="dark"] .dashboard-hero-scene-dark {
+  background:
+    radial-gradient(ellipse at 73% 61%, color-mix(in srgb, var(--hero-blue) 72%, transparent), transparent 38%),
+    radial-gradient(ellipse at 84% 36%, color-mix(in srgb, var(--hero-blue-highlight) 48%, transparent), transparent 30%),
+    linear-gradient(112deg, var(--hero-gradient-start) 0%, var(--hero-gradient-end) 100%);
+  opacity: 1;
+}
+:root[data-theme="dark"] .dashboard-hero-scene-light { opacity: 0; }
 :root[data-theme="dark"] .dashboard-bike-dark { display: block; }
 :root[data-theme="dark"] .dashboard-bike {
-  filter: drop-shadow(0 0 10px rgba(89, 160, 255, 0.14)) drop-shadow(0 16px 24px rgba(0, 0, 0, 0.28));
+  filter: drop-shadow(0 0 13px rgba(59, 130, 246, 0.32)) drop-shadow(0 0 28px rgba(96, 165, 250, 0.18)) drop-shadow(0 16px 24px rgba(0, 0, 0, 0.28));
 }
 :root[data-theme="dark"] .dashboard-headlight-glow {
   position: absolute;
@@ -161,31 +215,34 @@ body:not([data-active-view="overview"]) .dashboard-search { display: none; }
   height: 38px;
   display: block;
   border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(89, 190, 255, 0.34), transparent 70%);
+  background: radial-gradient(ellipse, rgba(96, 165, 250, 0.32), transparent 70%);
   mix-blend-mode: screen;
   pointer-events: none;
 }
 :root[data-theme="light"] .dashboard-hero {
-  background:
-    radial-gradient(ellipse at 73% 45%, rgba(119, 174, 231, 0.2), transparent 39%),
-    linear-gradient(110deg, #f8fbff 0%, #e8f2ff 70%, #f7fbff 100%);
+  --hero-base: #eaf2ff;
+  --hero-blue: #3b82f6;
+  --hero-blue-highlight: #60a5fa;
+  --hero-light-start: #eaf2ff;
+  --hero-light-middle: #dbe8ff;
+  --hero-light-end: #f4f8ff;
 }
-:root[data-theme="light"] .dashboard-hero::before {
-  opacity: 0.35;
-  background:
-    linear-gradient(to top, rgba(79, 117, 165, 0.11), transparent 36%),
-    linear-gradient(90deg, transparent 0 6%, rgba(111, 143, 180, 0.08) 6.1% 10%, transparent 10.1% 16%, rgba(111, 143, 180, 0.06) 16.1% 20%, transparent 20.1% 100%);
+:root[data-theme="light"] .dashboard-hero-scene-dark { opacity: 0; }
+:root[data-theme="light"] .dashboard-hero-scene-light {
+  background: linear-gradient(112deg, var(--hero-light-start) 0%, var(--hero-light-middle) 55%, var(--hero-light-end) 100%);
+  opacity: 1;
 }
 :root[data-theme="light"] .dashboard-bike-dark { display: none; }
 :root[data-theme="light"] .dashboard-bike-light {
   display: block;
-  filter: drop-shadow(0 15px 12px rgba(48, 69, 97, 0.2));
+  filter: none;
 }
 :root[data-theme="light"] .dashboard-ground-shadow {
   position: absolute;
-  right: 13%;
-  bottom: 8%;
-  width: 66%;
+  z-index: 1;
+  right: 12%;
+  bottom: -27%;
+  width: 72%;
   height: 14px;
   display: block;
   border-radius: 50%;
@@ -195,6 +252,8 @@ body:not([data-active-view="overview"]) .dashboard-search { display: none; }
 
 /* Five live fleet KPI cards */
 #metrics.dashboard-kpis {
+  position: relative;
+  z-index: 4;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 11px;
@@ -530,6 +589,8 @@ body[data-active-view="overview"] .alerts-popover {
 
 @media (max-width: 1200px) {
   #metrics.dashboard-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dashboard-bike-stage { width: 48%; }
+  .dashboard-skyline { height: 64%; }
   #overview-charts.dashboard-panels {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: minmax(320px, auto) minmax(320px, auto);
@@ -547,6 +608,7 @@ body[data-active-view="overview"] .alerts-popover {
   .dashboard-hero h2 { font-size: 29px; }
   .dashboard-bike-stage { right: -7%; width: 55%; }
   .dashboard-bike { right: 0; bottom: -22%; width: 118%; height: 125%; }
+  .dashboard-skyline { height: 58%; }
   #overview-charts.dashboard-panels { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
   #overview-charts.dashboard-panels > :is(.performance-panel, .status-panel, .activity-panel) { grid-column: 1; min-height: 300px; }
   #overview-charts.dashboard-panels .activity-panel { min-height: 340px; }
@@ -563,6 +625,7 @@ body[data-active-view="overview"] .alerts-popover {
   .dashboard-hero-copy > p { max-width: 190px; font-size: 11px; }
   .dashboard-tagline { margin-top: 13px; font-size: 7px; }
   .dashboard-bike-stage { right: -14%; width: 58%; }
+  .dashboard-skyline { height: 50%; }
   #metrics.dashboard-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   #metrics.dashboard-kpis .metric { min-height: 105px; max-height: 105px; padding: 10px; }
   .dashboard-kpi-value { font-size: 23px; }
