@@ -21,6 +21,33 @@ const THEME_STORAGE_KEY = 'fleetline-theme-v1';
 const CACHE_TTL_MS = 60 * 1000;
 const SESSION_TIMEOUT_MS = 10 * 60 * 1000;
 
+const DASHBOARD_MOCK_DATA = {
+  metrics: { total: 120, active: 98, hold: 8, due: 14, overdue: 7, compliance: 92 },
+  changes: { total: '+2%', active: '+1%', hold: '0%', due: '+1%' },
+  status: [
+    { label: 'In Service - Due PM', count: 52, percent: 43 },
+    { label: 'Active', count: 44, percent: 37 },
+    { label: 'Maintenance Hold', count: 8, percent: 7 },
+    { label: 'Retired', count: 16, percent: 13 }
+  ],
+  trend: [
+    { month: 'Jun', compliance: 84 },
+    { month: 'Jul', compliance: 86 },
+    { month: 'Aug', compliance: 87 },
+    { month: 'Sep', compliance: 89 },
+    { month: 'Oct', compliance: 90 },
+    { month: 'Nov', compliance: 92 }
+  ],
+  activity: [
+    { title: 'PM Completed', unit: 'ESP00120', detail: 'Service Center - Antipolo', time: '2h ago', icon: 'wrench', tone: 'green' },
+    { title: 'PM Overdue', unit: 'ESP00073', detail: 'Due: Dec 8, 2026', time: '3h ago', icon: 'triangle-alert', tone: 'red' },
+    { title: 'Unit Returned', unit: 'R280SPRED2500', detail: 'Grab Fleet', time: '5h ago', icon: 'rotate-ccw', tone: 'blue' },
+    { title: 'New Service Ticket #ST-1045', unit: '', detail: 'Walk-in - Sta. Rosa', time: '1d ago', icon: 'clipboard-list', tone: 'violet' }
+  ]
+};
+
+window.FleetlineDashboardMockData = DASHBOARD_MOCK_DATA;
+
 function readThemePreference() {
   try {
     const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
@@ -1297,9 +1324,9 @@ function setActiveView(view) {
   document.body.dataset.activeView = view;
   window.Sidebar?.setActive?.(view);
   const titles = {
-    overview: ['Fleet overview', 'A clear view of your fleet performance.'],
+    overview: ['Fleet Dashboard', 'A clear view of your fleet performance.'],
     vehicles: ['Vehicles', 'A clear view of your vehicles and what needs attention.'],
-    service: ['Service schedule', 'Maintenance that keeps your fleet moving.'],
+    service: ['Service Records', 'Maintenance that keeps your fleet moving.'],
     calendar: ['PMS Calendar', 'Visualize upcoming preventive maintenance.']
   };
   document.querySelector('#page-title').textContent = titles[view][0];
@@ -1315,25 +1342,6 @@ function setActiveView(view) {
   render();
 }
 
-const dashboardSearch = document.querySelector('#dashboard-search');
-dashboardSearch?.addEventListener('keydown', event => {
-  if (event.key !== 'Enter' || !dashboardSearch.value.trim()) return;
-  const search = document.querySelector('#vehicle-search');
-  if (!search) return;
-  setActiveView('vehicles');
-  search.value = dashboardSearch.value.trim();
-  search.dispatchEvent(new Event('input', { bubbles: true }));
-  search.blur();
-});
-
-document.addEventListener('keydown', event => {
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-    event.preventDefault();
-    dashboardSearch?.focus();
-    dashboardSearch?.select();
-  }
-});
-
 /* ============ AUTH ============ */
 function loadUser() { try { const s = JSON.parse(localStorage.getItem(USER_STORAGE_KEY)); return s && s.email ? s : null; } catch { return null; } }
 function saveUser(user) { if (user) localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user)); else localStorage.removeItem(USER_STORAGE_KEY); currentUser = user; }
@@ -1345,7 +1353,8 @@ function applyUserToUI() {
   if (currentUser.picture) avatar.innerHTML = `<img src="${escapeHtml(currentUser.picture)}" alt="" />`;
   else { avatar.textContent = (currentUser.name || currentUser.email).split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase(); }
   name.textContent = currentUser.name || currentUser.email;
-  email.textContent = currentUser.role ? `${currentUser.role} · ${currentUser.email}` : currentUser.email;
+  const role = String(currentUser.role || '').trim();
+  email.textContent = /^(admin|administrator)$/i.test(role) ? 'Administrator' : role || 'Administrator';
 }
 function applyRoleGating() {
   const admin = isAdmin();

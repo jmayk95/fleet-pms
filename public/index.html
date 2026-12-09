@@ -176,40 +176,43 @@
     <aside class="sidebar" id="sidebar" aria-label="Main navigation">
       <div class="sidebar-top-accent"></div>
 
-      <a class="sidebar-logos" href="#" aria-label="E88 Ventures · NRD">
-        <img src="e88-logo.webp" alt="E88 Ventures, Inc." class="sidebar-logo-e88" />
-        <img src="nrd-logo.png" alt="NRD" class="sidebar-logo-nrd" />
+      <a class="sidebar-logos" href="#" aria-label="Fleetline Fleet PMS Tracker">
+        <span class="fleetline-wordmark"><span class="fleetline-mark"><i data-lucide="truck"></i></span>FLEETLINE</span>
+        <span class="fleetline-product-name">Fleet PMS Tracker</span>
       </a>
 
       <button class="sidebar-collapse-btn" id="sidebar-collapse" type="button" aria-label="Toggle sidebar">
         <i data-lucide="chevrons-left"></i>
       </button>
 
-      <div class="workspace-label">Workspace</div>
       <nav class="main-nav">
-        <button class="nav-link active" data-view="overview">
+        <button class="nav-link active" data-view="overview" type="button">
           <span class="nav-icon-wrap"><i data-lucide="layout-dashboard"></i></span>
-          <span class="nav-text">Overview</span>
+          <span class="nav-text">Dashboard</span>
         </button>
-        <button class="nav-link" data-view="vehicles">
+        <button class="nav-link" data-view="vehicles" type="button">
           <span class="nav-icon-wrap"><i data-lucide="truck"></i></span>
           <span class="nav-text">Vehicles</span>
           <span class="nav-count" id="nav-vehicle-count">0</span>
         </button>
-        <button class="nav-link" data-view="service">
+        <button class="nav-link" data-view="service" type="button">
           <span class="nav-icon-wrap"><i data-lucide="wrench"></i></span>
-          <span class="nav-text">Service schedule</span>
+          <span class="nav-text">Service Records</span>
           <span class="nav-count" id="nav-service-count" hidden>0</span>
         </button>
-        <button class="nav-link" data-view="calendar">
+        <button class="nav-link" data-view="calendar" type="button">
           <span class="nav-icon-wrap"><i data-lucide="calendar"></i></span>
           <span class="nav-text">Calendar</span>
           <span class="nav-count" id="nav-calendar-count" hidden>0</span>
         </button>
-
-        <div class="nav-divider"></div>
-        <div class="workspace-label workspace-label-tight">System</div>
-
+        <button class="nav-link nav-link-unavailable" type="button" disabled>
+          <span class="nav-icon-wrap"><i data-lucide="clipboard-list"></i></span>
+          <span class="nav-text">Parts Inventory</span>
+        </button>
+        <button class="nav-link nav-link-unavailable" type="button" disabled>
+          <span class="nav-icon-wrap"><i data-lucide="chart-pie"></i></span>
+          <span class="nav-text">Reports</span>
+        </button>
         <button class="nav-link" id="settings-nav" type="button">
           <span class="nav-icon-wrap"><i data-lucide="settings"></i></span>
           <span class="nav-text">Settings</span>
@@ -217,12 +220,9 @@
       </nav>
 
       <div class="sidebar-bottom">
-        <div class="help-panel">
-          <span class="help-icon"><i data-lucide="life-buoy"></i></span>
-          <div class="help-copy">
-            <strong>Need a hand?</strong>
-            <span>Your fleet, in good hands.</span>
-          </div>
+        <div class="company-card">
+          <span class="company-card-mark"><i data-lucide="settings"></i></span>
+          <span><strong>E88 Ventures, Inc.</strong><small>Drive the Future</small></span>
         </div>
       </div>
     </aside>
@@ -236,13 +236,6 @@
             <p class="page-subtitle">A clear view of your vehicles and what needs attention.</p>
           </div>
           <div class="page-heading-actions">
-
-            <label class="dashboard-search" aria-label="Search fleet" id="dashboard-search-wrap">
-              <i data-lucide="search"></i>
-              <input id="dashboard-search" type="search" placeholder="Search vehicles, VIN, or plate..." autocomplete="off" />
-              <kbd>⌘K</kbd>
-            </label>
-
             <button class="button button-primary" id="add-vehicle" type="button" hidden style="margin-right: 8px;">
               <i data-lucide="plus"></i> Add vehicle
             </button>
@@ -258,11 +251,16 @@
               <span class="live-clock-zone" id="live-clock-zone"></span>
             </div>
 
+            <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="true" aria-label="Switch to light mode" title="Switch to light mode">
+              <span class="theme-toggle-icon theme-icon-moon"><i data-lucide="moon"></i></span>
+              <span class="theme-toggle-icon theme-icon-sun"><i data-lucide="sun"></i></span>
+              <span class="theme-toggle-label">Theme</span>
+            </button>
+
             <div class="alerts-control">
-              <button class="alerts-button" type="button" id="notification-button" aria-controls="alerts-popover" aria-expanded="false">
+              <button class="alerts-button" type="button" id="notification-button" aria-controls="alerts-popover" aria-expanded="false" aria-label="Notifications">
                 <i data-lucide="bell"></i>
-                <span>Alerts</span>
-                <span class="alert-count" id="notification-count">0</span>
+                <span class="alert-count" id="notification-count">3</span>
               </button>
               <section class="alerts-popover" id="alerts-popover" hidden>
                 <div class="alerts-popover-heading">
@@ -277,25 +275,12 @@
               </section>
             </div>
 
-            <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="true" aria-label="Switch to light mode" title="Switch to light mode">
-              <span class="theme-toggle-icon theme-icon-moon"><i data-lucide="moon"></i></span>
-              <span class="theme-toggle-icon theme-icon-sun"><i data-lucide="sun"></i></span>
-              <span class="theme-toggle-label">Dark</span>
-            </button>
-
-            <div class="heading-icon-group">
-              <button class="icon-button" type="button" id="activity-jump"
-                      title="Recent activity" aria-label="Recent activity">
-                <i data-lucide="clock-3"></i>
-              </button>
-            </div>
-
             <div class="header-profile">
-              <div class="header-profile-text">
-                <strong id="user-name">Signed in</strong>
-                <span id="user-email">…</span>
-              </div>
               <span class="header-avatar" id="user-avatar">–</span>
+              <div class="header-profile-text">
+                <strong id="user-name">Jude Michael</strong>
+                <span id="user-email">Administrator</span>
+              </div>
               <button class="header-logout-btn" id="logout-btn" type="button" title="Sign out">
                 Sign out
               </button>
@@ -310,15 +295,15 @@
             <img class="dashboard-skyline" src="assets/skyline.svg" alt="" />
           </div>
           <div class="dashboard-hero-copy">
-            <span class="dashboard-greeting" id="dashboard-greeting">Good day</span>
+            <span class="dashboard-greeting" id="dashboard-greeting">Good Afternoon 👋</span>
             <h2 id="dashboard-title">Fleet Dashboard</h2>
             <p>Real-time overview of your fleet operations</p>
-            <span class="dashboard-tagline"><i data-lucide="leaf"></i> Smarter fleet. Greener tomorrow.</span>
           </div>
-          <div class="dashboard-bike-stage" aria-hidden="true">
+          <div class="dashboard-tagline"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 4c-8.5 0-14 3.8-14 10a6 6 0 0 0 6 6c6.2 0 8-7.5 8-16Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 21c2.4-5.3 6.5-8.7 12-11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>SMARTER FLEET. GREENER TOMORROW.</span></div>
+          <div class="bike-wrap" aria-hidden="true">
             <img class="dashboard-bike dashboard-bike-dark" src="images/d400-black-profile.webp" alt="" />
             <img class="dashboard-bike dashboard-bike-light" src="images/d400-white-profile.webp" alt="" />
-            <span class="dashboard-headlight-glow"></span>
+            <span class="headlight-glow"></span>
             <span class="dashboard-ground-shadow"></span>
           </div>
         </section>
@@ -370,34 +355,34 @@
         <!-- ============ OVERVIEW METRICS ============ -->
         <section class="metrics dashboard-kpis" id="metrics" aria-label="Fleet key performance indicators">
           <article class="metric metric-total">
-            <div class="dashboard-kpi-top"><span class="dashboard-kpi-icon tone-violet"><i data-lucide="truck"></i></span><span class="dashboard-kpi-trend" id="delta-total">Live</span></div>
-            <strong class="dashboard-kpi-value" id="metric-total">0</strong>
-            <span class="dashboard-kpi-label">Total fleet</span>
-            <svg class="dashboard-kpi-wave tone-violet" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 29 C18 26 22 17 40 20 S63 32 80 22 105 8 121 14 143 25 160 8 V36 H0Z" /><path d="M0 28 C18 25 22 16 40 19 S63 31 80 21 105 7 121 13 143 24 160 7" /></svg>
+            <div class="dashboard-kpi-top"><span class="dashboard-kpi-icon tone-violet"><i data-lucide="truck"></i></span><span class="dashboard-kpi-trend" id="delta-total">+2%</span></div>
+            <strong class="dashboard-kpi-value" id="metric-total">120</strong>
+            <span class="dashboard-kpi-label">Total Fleet</span>
+            <svg class="dashboard-kpi-wave tone-violet" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="spark-total-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".52" /><stop offset="1" stop-color="currentColor" stop-opacity="0" /></linearGradient></defs><path fill="url(#spark-total-fill)" d="M0 29 C18 26 22 17 40 20 S63 32 80 22 105 8 121 14 143 25 160 8 V36 H0Z" /><path d="M0 28 C18 25 22 16 40 19 S63 31 80 21 105 7 121 13 143 24 160 7" /></svg>
           </article>
           <article class="metric metric-active">
-            <div class="dashboard-kpi-top"><span class="dashboard-kpi-icon tone-green"><i data-lucide="circle-check"></i></span><span class="dashboard-kpi-trend">Fleet status</span></div>
-            <strong class="dashboard-kpi-value" id="metric-active">0</strong>
-            <span class="dashboard-kpi-label">Active units</span>
-            <svg class="dashboard-kpi-wave tone-green" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26 C17 28 24 17 42 21 S62 27 81 18 105 22 120 12 142 16 160 5 V36 H0Z" /><path d="M0 25 C17 27 24 16 42 20 S62 26 81 17 105 21 120 11 142 15 160 4" /></svg>
+            <div class="dashboard-kpi-top"><span class="dashboard-kpi-icon tone-green"><i data-lucide="circle-check"></i></span><span class="dashboard-kpi-trend" id="delta-active">+1%</span></div>
+            <strong class="dashboard-kpi-value" id="metric-active">98</strong>
+            <span class="dashboard-kpi-label">Active Units</span>
+            <svg class="dashboard-kpi-wave tone-green" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="spark-active-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".52" /><stop offset="1" stop-color="currentColor" stop-opacity="0" /></linearGradient></defs><path fill="url(#spark-active-fill)" d="M0 26 C17 28 24 17 42 21 S62 27 81 18 105 22 120 12 142 16 160 5 V36 H0Z" /><path d="M0 25 C17 27 24 16 42 20 S62 26 81 17 105 21 120 11 142 15 160 4" /></svg>
           </article>
           <article class="metric metric-hold">
-            <div class="dashboard-kpi-top"><span class="dashboard-kpi-icon tone-amber"><i data-lucide="pause-circle"></i></span><span class="dashboard-kpi-trend">Fleet status</span></div>
-            <strong class="dashboard-kpi-value" id="metric-hold">0</strong>
-            <span class="dashboard-kpi-label">Maintenance hold</span>
-            <svg class="dashboard-kpi-wave tone-amber" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 C19 22 25 29 43 20 S64 13 82 22 105 29 121 18 144 11 160 16 V36 H0Z" /><path d="M0 24 C19 21 25 28 43 19 S64 12 82 21 105 28 121 17 144 10 160 15" /></svg>
+            <div class="dashboard-kpi-top"><span class="dashboard-kpi-icon tone-amber"><i data-lucide="pause-circle"></i></span><span class="dashboard-kpi-trend" id="delta-hold">0%</span></div>
+            <strong class="dashboard-kpi-value" id="metric-hold">8</strong>
+            <span class="dashboard-kpi-label">Maintenance Hold</span>
+            <svg class="dashboard-kpi-wave tone-amber" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="spark-hold-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".52" /><stop offset="1" stop-color="currentColor" stop-opacity="0" /></linearGradient></defs><path fill="url(#spark-hold-fill)" d="M0 25 C19 22 25 29 43 20 S64 13 82 22 105 29 121 18 144 11 160 16 V36 H0Z" /><path d="M0 24 C19 21 25 28 43 19 S64 12 82 21 105 28 121 17 144 10 160 15" /></svg>
           </article>
           <article class="metric metric-upcoming">
-            <div class="dashboard-kpi-top"><span class="dashboard-kpi-icon tone-rose"><i data-lucide="calendar-clock"></i></span><span class="dashboard-kpi-trend" id="delta-upcoming">Live</span></div>
-            <strong class="dashboard-kpi-value" id="metric-upcoming">0</strong>
+            <div class="dashboard-kpi-top"><span class="dashboard-kpi-icon tone-rose"><i data-lucide="calendar-clock"></i></span><span class="dashboard-kpi-trend" id="delta-upcoming">+1%</span></div>
+            <strong class="dashboard-kpi-value" id="metric-upcoming">14</strong>
             <span class="dashboard-kpi-label">Due for PMS</span>
-            <svg class="dashboard-kpi-wave tone-rose" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 29 C16 22 28 27 43 18 S66 12 81 21 104 25 120 15 143 20 160 7 V36 H0Z" /><path d="M0 28 C16 21 28 26 43 17 S66 11 81 20 104 24 120 14 143 19 160 6" /></svg>
+            <svg class="dashboard-kpi-wave tone-rose" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="spark-due-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".52" /><stop offset="1" stop-color="currentColor" stop-opacity="0" /></linearGradient></defs><path fill="url(#spark-due-fill)" d="M0 29 C16 22 28 27 43 18 S66 12 81 21 104 25 120 15 143 20 160 7 V36 H0Z" /><path d="M0 28 C16 21 28 26 43 17 S66 11 81 20 104 24 120 14 143 19 160 6" /></svg>
           </article>
           <article class="metric metric-overdue">
-            <div class="dashboard-kpi-top"><span class="dashboard-kpi-icon tone-teal"><i data-lucide="triangle-alert"></i></span><span class="dashboard-kpi-trend" id="delta-overdue">Live</span></div>
-            <strong class="dashboard-kpi-value" id="metric-overdue">0</strong>
+            <div class="dashboard-kpi-top"><span class="dashboard-kpi-icon tone-teal"><i data-lucide="triangle-alert"></i></span><span class="dashboard-kpi-trend" id="delta-overdue">Action needed</span></div>
+            <strong class="dashboard-kpi-value" id="metric-overdue">7</strong>
             <span class="dashboard-kpi-label">Overdue PMS</span>
-            <svg class="dashboard-kpi-wave tone-teal" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 27 C17 31 26 14 43 22 S66 30 81 20 106 9 121 17 144 14 160 5 V36 H0Z" /><path d="M0 26 C17 30 26 13 43 21 S66 29 81 19 106 8 121 16 144 13 160 4" /></svg>
+            <svg class="dashboard-kpi-wave tone-teal" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="spark-overdue-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".52" /><stop offset="1" stop-color="currentColor" stop-opacity="0" /></linearGradient></defs><path fill="url(#spark-overdue-fill)" d="M0 27 C17 31 26 14 43 22 S66 30 81 20 106 9 121 17 144 14 160 5 V36 H0Z" /><path d="M0 26 C17 30 26 13 43 21 S66 29 81 19 106 8 121 16 144 13 160 4" /></svg>
           </article>
         </section>
 
@@ -415,8 +400,8 @@
               </label>
             </div>
             <div class="performance-score">
-              <div><strong id="health-score-value">--</strong><span>%</span><p>PMS compliance</p></div>
-              <span class="performance-score-status" id="health-score-status">Calculating…</span>
+              <div><strong id="health-score-value">92</strong><span>%</span><p>PMS Compliance</p></div>
+              <span class="performance-score-status" id="health-score-status">+2% vs last period</span>
               <svg viewBox="0 0 44 44" class="health-ring-svg" aria-hidden="true">
                 <circle cx="22" cy="22" r="18" class="health-ring-track" />
                 <circle cx="22" cy="22" r="18" class="health-ring-bar" id="health-ring-bar" />
@@ -425,6 +410,7 @@
             <div class="fleet-trend-summary" id="fleet-trend-summary">Snapshot history</div>
             <div class="fleet-trend-chart-wrap">
               <canvas id="fleet-trend-chart" aria-label="Fleet maintenance status trends"></canvas>
+              <span class="fleet-trend-callout" id="fleet-trend-callout" aria-hidden="true">92%</span>
             </div>
             <div class="fleet-trend-legend" aria-label="Chart legend">
               <span><i class="trend-dot trend-overdue"></i>Overdue</span>
@@ -438,40 +424,28 @@
             <div class="chart-canvas-wrap dashboard-status-chart">
               <canvas id="service-status-chart" aria-label="Fleet status distribution chart"></canvas>
               <div class="chart-center-label dashboard-chart-center">
-                <strong id="pie-center-value">0</strong><span id="pie-center-caption">Total fleet</span>
+                <strong id="pie-center-value">120</strong><span id="pie-center-caption">Total</span>
               </div>
             </div>
             <div class="chart-status-actions dashboard-status-legend" id="chart-status-actions" role="group" aria-label="View vehicles by fleet status">
-              <button type="button" data-fleet-status="In Service - Due PM"><i class="chart-status-dot is-due-soon"></i><span>In Service · Due PM</span><strong>0</strong></button>
-              <button type="button" data-fleet-status="Active"><i class="chart-status-dot is-on-track"></i><span>Active</span><strong>0</strong></button>
-              <button type="button" data-fleet-status="Maintenance Hold"><i class="chart-status-dot is-overdue"></i><span>Maintenance hold</span><strong>0</strong></button>
-              <button type="button" data-fleet-status="Retired"><i class="chart-status-dot is-complete"></i><span>Retired</span><strong>0</strong></button>
+              <button type="button" data-fleet-status="In Service - Due PM"><i class="chart-status-dot is-due-soon"></i><span>In Service - Due PM</span><strong>52</strong><small>43%</small></button>
+              <button type="button" data-fleet-status="Active"><i class="chart-status-dot is-on-track"></i><span>Active</span><strong>44</strong><small>37%</small></button>
+              <button type="button" data-fleet-status="Maintenance Hold"><i class="chart-status-dot is-overdue"></i><span>Maintenance Hold</span><strong>8</strong><small>7%</small></button>
+              <button type="button" data-fleet-status="Retired"><i class="chart-status-dot is-complete"></i><span>Retired</span><strong>16</strong><small>13%</small></button>
             </div>
           </article>
 
           <article class="overview-panel activity-panel">
             <div class="overview-panel-head">
               <div><h2>Recent Activities</h2><p class="dashboard-panel-subtitle">Latest fleet updates</p></div>
-              <button class="dashboard-view-all" id="activity-view-all" type="button">View all <i data-lucide="arrow-up-right"></i></button>
+              <button class="dashboard-view-all" id="activity-view-all" type="button">View All <span aria-hidden="true">→</span></button>
             </div>
-            <div class="dashboard-overview-tabs" role="tablist" aria-label="Overview details">
-              <button type="button" class="is-active" id="activity-tab-button" role="tab" aria-selected="true" aria-controls="activity-tab-panel">Activity</button>
-              <button type="button" id="customers-tab-button" role="tab" aria-selected="false" aria-controls="customers-tab-panel">Customers</button>
-            </div>
-            <div id="activity-tab-panel" class="dashboard-tab-panel" role="tabpanel" aria-labelledby="activity-tab-button">
+            <div id="activity-tab-panel" class="dashboard-tab-panel">
               <div class="section-load-status" id="service-log-load-status" role="status" aria-live="polite" hidden>
                 <span>Recent service activity could not be loaded. Retry this section without reloading the fleet.</span>
                 <button type="button" class="section-retry" id="service-log-retry">Retry</button>
               </div>
               <ul class="activity-list" id="recent-activity-list"></ul>
-            </div>
-            <div id="customers-tab-panel" class="dashboard-tab-panel dashboard-customer-tab" role="tabpanel" aria-labelledby="customers-tab-button" hidden>
-              <div class="customer-summary" id="customer-summary" aria-label="Customer fleet summary"></div>
-              <div class="customer-status-legend" aria-label="Customer status counts">
-                <span><i class="is-complete"></i>Complete</span><span><i class="is-on-track"></i>On track</span>
-                <span><i class="is-due-soon"></i>Due soon</span><span><i class="is-overdue"></i>Overdue</span>
-              </div>
-              <ul class="customer-list" id="customer-list" aria-label="Vehicle count by customer"></ul>
             </div>
           </article>
         </section>

@@ -27,61 +27,65 @@
         .slice()
         .sort((a, b) => String(a.date).localeCompare(String(b.date)))
       : [];
+    const mockTrend = window.FleetlineDashboardMockData?.trend || [];
+    const chartRows = snapshots.length
+        ? snapshots.map(snapshot => ({
+          label: new Date(`${snapshot.date}T00:00:00`).toLocaleDateString('en-US', { month: 'short' }),
+          compliance: Number(snapshot.total)
+            ? Math.round((1 - (Number(snapshot.overdue) + Number(snapshot.dueSoon)) / Number(snapshot.total)) * 100)
+            : 0
+        }))
+        : mockTrend.map(point => ({ label: point.month, compliance: point.compliance }));
     if (summary) {
-      summary.textContent = snapshots.length
-        ? `Last ${trendMonths} months · ${snapshots.length} snapshot${snapshots.length === 1 ? '' : 's'}`
-        : `No snapshots in the last ${trendMonths} months`;
+        summary.textContent = chartRows.length
+          ? `${chartRows[0].label} – ${chartRows[chartRows.length - 1].label} · Fleet compliance`
+          : `No snapshots in the last ${trendMonths} months`;
+    }
+    const callout = document.getElementById('fleet-trend-callout');
+    if (callout) {
+      callout.hidden = chartRows.length === 0;
+      callout.textContent = chartRows.length ? `${chartRows[chartRows.length - 1].compliance}%` : '';
     }
     const rootStyle = getComputedStyle(document.documentElement);
-    const chartPrimary = rootStyle.getPropertyValue('--tone-blue').trim() || '#7589e8';
-    const chartRed = rootStyle.getPropertyValue('--tone-rose').trim() || '#e8798e';
-    const chartAmber = rootStyle.getPropertyValue('--tone-amber').trim() || '#d99b42';
+    const chartPrimary = rootStyle.getPropertyValue('--chart-vivid-blue').trim() || '#3b82f6';
     const chartMuted = rootStyle.getPropertyValue('--muted').trim() || '#8792a5';
     const chartText = rootStyle.getPropertyValue('--text').trim() || '#202839';
     const chartPanel = rootStyle.getPropertyValue('--panel').trim() || '#ffffff';
+    const gradient = canvas.getContext('2d').createLinearGradient(0, 0, 0, 190);
+    gradient.addColorStop(0, `${chartPrimary}66`);
+    gradient.addColorStop(1, `${chartPrimary}00`);
 
     updateChart('fleetTrend', canvas, {
       type: 'line',
       data: {
-        labels: snapshots.map(snapshot => {
-          const date = new Date(`${snapshot.date}T00:00:00`);
-          return Number.isNaN(date.getTime())
-            ? snapshot.date
-            : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        }),
-        datasets: [
-          {
-            label: 'Overdue',
-            data: snapshots.map(snapshot => Number(snapshot.overdue) || 0),
-            borderColor: chartRed,
-            backgroundColor: `${chartRed}20`,
-            pointBackgroundColor: chartRed,
-            pointRadius: 2,
-            tension: 0.35,
-            borderWidth: 2
-          },
-          {
-            label: 'Due soon',
-            data: snapshots.map(snapshot => Number(snapshot.dueSoon) || 0),
-            borderColor: chartAmber,
-            backgroundColor: `${chartAmber}20`,
-            pointBackgroundColor: chartAmber,
-            pointRadius: 2,
-            tension: 0.35,
-            borderWidth: 2
-          },
-          {
-            label: 'Total fleet',
-            data: snapshots.map(snapshot => Number(snapshot.total) || 0),
+          labels: chartRows.map(point => point.label),
+          datasets: [{
+            label: 'PMS Compliance',
+            data: chartRows.map(point => point.compliance),
             borderColor: chartPrimary,
-            backgroundColor: `${chartPrimary}1a`,
+            backgroundColor: gradient,
             pointBackgroundColor: chartPrimary,
-            pointRadius: 2,
-            tension: 0.35,
-            borderWidth: 2
-          }
-        ]
+            pointBorderColor: chartPanel,
+            pointBorderWidth: 2,
+            pointRadius: context => context.dataIndex === chartRows.length - 1 ? 5 : 3,
+            pointHoverRadius: 7,
+            tension: 0.38,
+            fill: true,
+            borderWidth: 3
+          }]
       },
+      plugins: [{
+        id: 'fleet-trend-callout',
+        afterUpdate(chart) {
+          const callout = document.getElementById('fleet-trend-callout');
+          const points = chart.getDatasetMeta(0).data;
+          const lastPoint = points[points.length - 1];
+          if (!callout || !lastPoint || callout.hidden) return;
+          callout.style.left = `${lastPoint.x}px`;
+          callout.style.top = `${lastPoint.y}px`;
+          callout.style.transform = 'translate(-50%, calc(-100% - 10px))';
+        }
+      }],
       options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -94,7 +98,10 @@
             titleColor: chartText,
             bodyColor: chartText,
             borderColor: `${chartMuted}40`,
-            borderWidth: 1
+            borderWidth: 1,
+            callbacks: {
+              label: context => `${context.raw}% PMS Compliance`
+            }
           }
         },
         scales: {
@@ -104,9 +111,10 @@
             border: { display: false }
           },
           y: {
-            beginAtZero: true,
+            min: 70,
+            max: 100,
             grid: { color: `${chartMuted}24` },
-            ticks: { precision: 0, color: chartMuted, font: { size: 10 } },
+            ticks: { stepSize: 10, callback: value => `${value}%`, color: chartMuted, font: { size: 10 } },
             border: { display: false }
           }
         }
@@ -293,13 +301,6 @@
     return Math.round(score / active.length);
   }
 
-  function healthStatus(score) {
-    if (score >= 85) return { label: 'Excellent', tone: 'green' };
-    if (score >= 70) return { label: 'Healthy', tone: 'green' };
-    if (score >= 50) return { label: 'Needs attention', tone: 'amber' };
-    return { label: 'Critical', tone: 'red' };
-  }
-
   function daysUntil(dateStr) {
     if (!dateStr) return null;
     const m = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -324,26 +325,27 @@
   /* ---------- Renderers ---------- */
 
   function renderMetrics(vehicles) {
-    const total = vehicles.length;
-    const active = vehicles.filter(v => fleetStatusGroup(v) === 'Active').length;
-    const hold = vehicles.filter(v => v.fleetStatus === 'Maintenance Hold').length;
+    const mock = window.FleetlineDashboardMockData;
+    const useMockData = vehicles.length === 0 && mock?.metrics;
+    const total = useMockData ? mock.metrics.total : vehicles.length;
+    const active = useMockData ? mock.metrics.active : vehicles.filter(v => fleetStatusGroup(v) === 'Active').length;
+    const hold = useMockData ? mock.metrics.hold : vehicles.filter(v => v.fleetStatus === 'Maintenance Hold').length;
     const eligible = vehicles.filter(v => v.fleetStatus !== 'Retired' && v.fleetStatus !== 'Maintenance Hold');
-    const overdue = eligible.filter(v => bucketOf(v) === 'overdue').length;
-    const dueSoon = eligible.filter(v => bucketOf(v) === 'due-soon').length;
+    const overdue = useMockData ? mock.metrics.overdue : eligible.filter(v => bucketOf(v) === 'overdue').length;
+    const dueSoon = useMockData ? mock.metrics.due : eligible.filter(v => bucketOf(v) === 'due-soon').length;
 
-    const score = fleetHealthScore(vehicles);
-    const status = healthStatus(score);
+    const score = useMockData ? mock.metrics.compliance : fleetHealthScore(vehicles);
 
     const scoreEl = document.querySelector('#health-score-value');
     if (scoreEl) scoreEl.textContent = String(score);
     const statusEl = document.querySelector('#health-score-status');
-    if (statusEl) { statusEl.textContent = status.label; statusEl.dataset.tone = status.tone; }
+    if (statusEl) statusEl.textContent = useMockData ? '+2% vs last period' : 'PMS compliance health';
     const ring = document.querySelector('#health-ring-bar');
     if (ring) {
       const r = 18, circ = 2 * Math.PI * r;
       ring.style.strokeDasharray = String(circ);
       ring.style.strokeDashoffset = String(circ - (score / 100) * circ);
-      ring.dataset.tone = status.tone;
+      ring.dataset.tone = score >= 85 ? 'green' : score >= 50 ? 'amber' : 'red';
     }
 
     setText('#metric-total', formatNum(total));
@@ -353,15 +355,28 @@
     setText('#metric-upcoming', formatNum(dueSoon));
 
     const hist = ctx.getHistory ? ctx.getHistory() : [];
-    const sortedHist = Array.isArray(hist)
-      ? hist.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)))
-      : [];
-    const latest = sortedHist[sortedHist.length - 1];
-    const prev = sortedHist[sortedHist.length - 2];
-    if (latest && prev) {
-      setDelta('#delta-total', Number(latest.total) - Number(prev.total));
-      setDelta('#delta-overdue', Number(latest.overdue) - Number(prev.overdue), true);
-      setDelta('#delta-upcoming', Number(latest.dueSoon) - Number(prev.dueSoon), true);
+    if (useMockData && mock?.changes) {
+      setText('#delta-total', mock.changes.total);
+      setText('#delta-active', mock.changes.active);
+      setText('#delta-hold', mock.changes.hold);
+      setText('#delta-upcoming', mock.changes.due);
+    } else {
+      const sortedHist = Array.isArray(hist)
+        ? hist.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)))
+        : [];
+      const latest = sortedHist[sortedHist.length - 1];
+      const previous = sortedHist[sortedHist.length - 2];
+      setText('#delta-active', '—');
+      setText('#delta-hold', '—');
+      if (latest && previous) {
+        setDelta('#delta-total', Number(latest.total) - Number(previous.total));
+        setDelta('#delta-overdue', Number(latest.overdue) - Number(previous.overdue), true);
+        setDelta('#delta-upcoming', Number(latest.dueSoon) - Number(previous.dueSoon), true);
+      } else {
+        setText('#delta-total', '—');
+        setText('#delta-overdue', 'Action needed');
+        setText('#delta-upcoming', '—');
+      }
     }
 
     const overdueCard = document.querySelector('.metric-overdue');
@@ -374,15 +389,15 @@
 
   function setText(sel, txt) { const el = document.querySelector(sel); if (el) el.textContent = txt; }
 
-  function setDelta(sel, diff, invertGood) {
+  function setDelta(sel, diff, invertGood = false) {
     const el = document.querySelector(sel);
     if (!el) return;
-    const n = Number(diff) || 0;
-    const arrow = n > 0 ? '↑' : n < 0 ? '↓' : '—';
-    el.textContent = `${arrow} ${Math.abs(n)}`;
+    const value = Number(diff) || 0;
+    const arrow = value > 0 ? '↑' : value < 0 ? '↓' : '—';
+    el.textContent = `${arrow} ${Math.abs(value)}`;
     el.classList.remove('delta-up', 'delta-down', 'delta-flat');
-    if (n === 0) el.classList.add('delta-flat');
-    else if ((n > 0) !== !!invertGood) el.classList.add('delta-up');
+    if (value === 0) el.classList.add('delta-flat');
+    else if ((value > 0) !== invertGood) el.classList.add('delta-up');
     else el.classList.add('delta-down');
   }
 
@@ -414,9 +429,12 @@
   }
 
   function renderStatusMix(vehicles) {
+    const mock = window.FleetlineDashboardMockData;
     const labels = ['In Service - Due PM', 'Active', 'Maintenance Hold', 'Retired'];
     const groups = labels.map(label => vehicles.filter(vehicle => fleetStatusGroup(vehicle) === label));
-    const counts = groups.map(group => group.length);
+    const counts = vehicles.length
+      ? groups.map(group => group.length)
+      : labels.map(label => mock?.status?.find(item => item.label === label)?.count || 0);
 
     const canvas = document.getElementById('service-status-chart');
     if (!canvas) return;
@@ -424,19 +442,27 @@
     const chartMuted = rootStyle.getPropertyValue('--muted').trim() || '#8792a5';
     const chartText = rootStyle.getPropertyValue('--text').trim() || '#202839';
     const chartPanel = rootStyle.getPropertyValue('--panel').trim() || '#ffffff';
-    const total = vehicles.length;
+    const statusColors = [
+      rootStyle.getPropertyValue('--status-due').trim() || '#ff365e',
+      rootStyle.getPropertyValue('--status-active').trim() || '#28c77b',
+      rootStyle.getPropertyValue('--status-hold').trim() || '#ff9f1c',
+      rootStyle.getPropertyValue('--status-retired').trim() || '#06b6d4'
+    ];
+    const total = counts.reduce((sum, count) => sum + count, 0);
     const centerVal = document.getElementById('pie-center-value');
     const centerCap = document.getElementById('pie-center-caption');
     if (centerVal) centerVal.textContent = formatNum(total);
-    if (centerCap) centerCap.textContent = 'Total fleet';
+    if (centerCap) centerCap.textContent = 'Total';
 
     const statusActions = document.getElementById('chart-status-actions');
     statusActions?.querySelectorAll('button[data-fleet-status]').forEach(button => {
       const selectedGroup = button.dataset.fleetStatus === 'Active In-Service' ? 'Active' : button.dataset.fleetStatus;
-      const count = groups[labels.indexOf(selectedGroup)]?.length ?? 0;
+      const count = counts[labels.indexOf(selectedGroup)] ?? 0;
       const countEl = button.querySelector('strong');
       if (countEl) countEl.textContent = formatNum(count);
-      button.disabled = count === 0;
+      const percentEl = button.querySelector('small');
+      if (percentEl) percentEl.textContent = `${total ? Math.round(count / total * 100) : 0}%`;
+      button.disabled = vehicles.length > 0 && count === 0;
       button.setAttribute('aria-label', `View ${count} ${selectedGroup.toLowerCase()} vehicles`);
     });
 
@@ -446,12 +472,7 @@
         labels,
         datasets: [{
           data: counts,
-          backgroundColor: [
-            getComputedStyle(document.documentElement).getPropertyValue('--tone-rose').trim() || '#d96878',
-            getComputedStyle(document.documentElement).getPropertyValue('--tone-blue').trim() || '#788be8',
-            getComputedStyle(document.documentElement).getPropertyValue('--tone-amber').trim() || '#ce9642',
-            getComputedStyle(document.documentElement).getPropertyValue('--tone-green').trim() || '#56aa7b'
-          ],
+          backgroundColor: statusColors,
           borderColor: chartPanel,
           borderWidth: 4,
           borderRadius: 5,
@@ -546,13 +567,28 @@
     const list = document.getElementById('recent-activity-list');
     if (!list) return;
 
+    const mock = window.FleetlineDashboardMockData?.activity || [];
     const recent = (Array.isArray(serviceLog) ? serviceLog : [])
       .slice()
       .sort((a, b) => new Date(b.completedAt || 0) - new Date(a.completedAt || 0))
       .slice(0, 8);
 
     if (!recent.length) {
-      list.innerHTML = `<li class="attention-empty"><i data-lucide="inbox"></i> ${failed ? 'Recent service activity is unavailable.' : 'No services logged yet.'}</li>`;
+      if (failed || !mock.length) {
+        list.innerHTML = `<li class="attention-empty"><i data-lucide="inbox"></i> ${failed ? 'Recent service activity is unavailable.' : 'No services logged yet.'}</li>`;
+        return;
+      }
+      const escape = window.FleetUtils.escapeHtml;
+      list.innerHTML = mock.map(item => `<li class="activity-row">
+        <span class="activity-dot tone-${escape(item.tone)}"><i data-lucide="${escape(item.icon)}"></i></span>
+        <div class="activity-main-single">
+          <strong class="activity-customer">${escape(item.title)}</strong>
+          ${item.unit ? `<span class="activity-plate">${escape(item.unit)}</span>` : ''}
+          <span class="activity-desc">${escape(item.detail)}</span>
+        </div>
+        <span class="activity-when">${escape(item.time)}</span>
+      </li>`).join('');
+      window.lucide?.createIcons();
       return;
     }
 
@@ -561,18 +597,18 @@
       const ago = when ? timeAgo(when) : '—';
       const milestone = e.milestone || 'Service';
       const odoStr = e.odometer !== '' && e.odometer != null ? `${formatNum(e.odometer)} km` : '';
-      
-      // Added Customer before Plate
+      const escape = window.FleetUtils.escapeHtml;
       return `<li class="activity-row">
-        <span class="activity-dot"></span>
+        <span class="activity-dot tone-green"><i data-lucide="wrench"></i></span>
         <div class="activity-main-single">
-          <span class="activity-customer">${e.customer || 'Unknown'}</span>
-          <strong class="activity-plate">${e.plate || e.model || '—'}</strong>
-          <span class="activity-desc">${milestone} completed ${odoStr ? 'at ' + odoStr : ''}</span>
+          <strong class="activity-customer">${escape(`${milestone} Completed`)}</strong>
+          <span class="activity-plate">${escape(e.plate || e.model || '—')}</span>
+          <span class="activity-desc">${escape(e.customer || 'Unknown')}${odoStr ? ` · ${escape(odoStr)}` : ''}</span>
         </div>
-        <span class="activity-when">${ago}</span>
+        <span class="activity-when">${escape(ago)}</span>
       </li>`;
     }).join('');
+    window.lucide?.createIcons();
   }
 
   function timeAgo(d) {
