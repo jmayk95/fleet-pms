@@ -22,14 +22,17 @@
   <link rel="stylesheet" href="vehicles.css" />
   <link rel="stylesheet" href="service.css" />
   <link rel="stylesheet" href="calendar.css" />
+  <link rel="stylesheet" href="ui-theme.css" />
 
   <!-- ============ PRE-PAINT: apply saved sidebar state before first paint ============ -->
   <script>
     try {
       var _sb = localStorage.getItem('fleetline-sidebar-collapsed-v1');
       document.documentElement.dataset.sidebar = (_sb === 'true') ? 'collapsed' : 'expanded';
+      document.documentElement.dataset.theme = localStorage.getItem('fleetline-theme-v1') === 'light' ? 'light' : 'dark';
     } catch (e) {
       document.documentElement.dataset.sidebar = 'expanded';
+      document.documentElement.dataset.theme = 'dark';
     }
   </script>
 
@@ -261,6 +264,12 @@
                 </button>
               </section>
             </div>
+
+            <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="true" aria-label="Switch to light mode" title="Switch to light mode">
+              <span class="theme-toggle-icon theme-icon-moon"><i data-lucide="moon"></i></span>
+              <span class="theme-toggle-icon theme-icon-sun"><i data-lucide="sun"></i></span>
+              <span class="theme-toggle-label">Dark</span>
+            </button>
 
             <div class="heading-icon-group">
               <button class="icon-button" type="button" id="activity-jump"

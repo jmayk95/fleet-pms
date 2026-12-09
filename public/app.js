@@ -17,8 +17,50 @@ const VEHICLES_CACHE_KEY = 'fleetline-vehicles-cache-v1';
 const CHECKLIST_STATE_KEY = 'fleetline-checklist-state-v1';
 const CHECKLIST_NOTES_KEY = 'fleetline-checklist-notes-v1';
 const SESSION_TOKEN_KEY = 'fleetline-session-token-v1';
+const THEME_STORAGE_KEY = 'fleetline-theme-v1';
 const CACHE_TTL_MS = 60 * 1000;
 const SESSION_TIMEOUT_MS = 10 * 60 * 1000;
+
+function readThemePreference() {
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
+function applyTheme(theme, persist = false) {
+  const selectedTheme = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = selectedTheme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute(
+    'content',
+    selectedTheme === 'dark' ? '#0b1421' : '#f4f7fb'
+  );
+
+  const toggle = document.getElementById('theme-toggle');
+  if (toggle) {
+    const isDark = selectedTheme === 'dark';
+    toggle.setAttribute('aria-pressed', String(isDark));
+    toggle.setAttribute('aria-label', `Switch to ${isDark ? 'light' : 'dark'} mode`);
+    toggle.title = `Switch to ${isDark ? 'light' : 'dark'} mode`;
+    const label = toggle.querySelector('.theme-toggle-label');
+    if (label) label.textContent = isDark ? 'Dark' : 'Light';
+  }
+
+  if (persist) {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, selectedTheme);
+    } catch (error) {
+      console.error('[Fleetline] Could not save theme preference:', error);
+    }
+  }
+}
+
+applyTheme(readThemePreference());
+document.getElementById('theme-toggle')?.addEventListener('click', () => {
+  const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(nextTheme, true);
+});
 
 /* ============ JOB ORDER MARKERS ============ */
 // Machine-only markers written to v.notes. Using angle-bracket tokens means
