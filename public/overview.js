@@ -5,10 +5,101 @@
   let ctx = null;
   const charts = {};
   let chartLibrary;
+  let bikeRotationTimer;
+  const bikeImages = [
+    'images/d400-blue.webp',
+    'images/d400-red.webp',
+    'images/d400-black.webp',
+    'images/d400-white.webp',
+    'images/r280-blue.webp',
+    'images/r280-red.webp',
+    'images/r280-black.webp',
+    'images/r280-white.webp'
+  ];
 
   function getChartConstructor() {
     if (!chartLibrary) chartLibrary = import('chart.js/auto').then(module => module.default);
     return chartLibrary;
+  }
+
+  function renderFleetTrend(history) {
+    const canvas = document.getElementById('fleet-trend-chart');
+    const summary = document.getElementById('fleet-trend-summary');
+    if (!canvas) return;
+    const snapshots = Array.isArray(history)
+      ? history.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).slice(-12)
+      : [];
+    if (summary) {
+      summary.textContent = snapshots.length > 1
+        ? `Last ${snapshots.length} fleet snapshots`
+        : 'More snapshots will build your trend line';
+    }
+
+    updateChart('fleetTrend', canvas, {
+      type: 'line',
+      data: {
+        labels: snapshots.map(snapshot => {
+          const date = new Date(`${snapshot.date}T00:00:00`);
+          return Number.isNaN(date.getTime())
+            ? snapshot.date
+            : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        }),
+        datasets: [
+          {
+            label: 'Overdue',
+            data: snapshots.map(snapshot => Number(snapshot.overdue) || 0),
+            borderColor: '#e42926',
+            backgroundColor: 'rgba(228, 41, 38, 0.12)',
+            pointBackgroundColor: '#e42926',
+            pointRadius: 2,
+            tension: 0.35,
+            borderWidth: 2
+          },
+          {
+            label: 'Due soon',
+            data: snapshots.map(snapshot => Number(snapshot.dueSoon) || 0),
+            borderColor: '#f38020',
+            backgroundColor: 'rgba(243, 128, 32, 0.12)',
+            pointBackgroundColor: '#f38020',
+            pointRadius: 2,
+            tension: 0.35,
+            borderWidth: 2
+          },
+          {
+            label: 'Total fleet',
+            data: snapshots.map(snapshot => Number(snapshot.total) || 0),
+            borderColor: '#0084c9',
+            backgroundColor: 'rgba(0, 132, 201, 0.10)',
+            pointBackgroundColor: '#0084c9',
+            pointRadius: 2,
+            tension: 0.35,
+            borderWidth: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { intersect: false, mode: 'index' },
+        plugins: {
+          legend: { display: false },
+          tooltip: { enabled: true }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { maxTicksLimit: 6, color: '#777d89', font: { size: 9 } },
+            border: { display: false }
+          },
+          y: {
+            beginAtZero: true,
+            grid: { color: 'rgba(120, 130, 145, 0.12)' },
+            ticks: { precision: 0, color: '#777d89', font: { size: 9 } },
+            border: { display: false }
+          }
+        }
+      }
+    });
   }
 
   function updateChart(key, canvas, config) {
@@ -26,6 +117,7 @@
 
   function init(options) {
     ctx = options || {};
+    startBikeRotation();
     const metricFilters = [
       ['.metric-overdue', 'Overdue'],
       ['.metric-upcoming', 'Due Soon']
@@ -68,6 +160,20 @@
     detailsDialog?.addEventListener('click', event => {
       if (event.target === detailsDialog) detailsDialog.close();
     });
+  }
+
+  function startBikeRotation() {
+    const image = document.getElementById('service-status-bike');
+    if (!image || bikeRotationTimer) return;
+    let index = 0;
+    bikeRotationTimer = window.setInterval(() => {
+      index = (index + 1) % bikeImages.length;
+      image.classList.add('is-changing');
+      window.setTimeout(() => {
+        image.src = bikeImages[index];
+        image.classList.remove('is-changing');
+      }, 180);
+    }, 3500);
   }
 
   function showVehicleDetails({ status, customer }) {
@@ -438,12 +544,20 @@
       const name = key.trim() || 'Unassigned';
       let customer = customers.get(key);
       if (!customer) {
-        customer = { key, name, isUnassigned: !key, total: 0, active: 0, retired: 0 };
+        customer = { key, name, isUnassigned: !key, total: 0, active: 0, retired: 0, complete: 0, onTrack: 0, dueSoon: 0, overdue: 0 };
         customers.set(key, customer);
       }
       customer.total++;
-      if (vehicle.fleetStatus === 'Retired') customer.retired++;
-      else customer.active++;
+      if (vehicle.fleetStatus === 'Retired') {
+        customer.retired++;
+      } else {
+        customer.active++;
+        const bucket = bucketOf(vehicle);
+        if (bucket === 'complete') customer.complete++;
+        else if (bucket === 'on-track') customer.onTrack++;
+        else if (bucket === 'due-soon') customer.dueSoon++;
+        else if (bucket === 'overdue') customer.overdue++;
+      }
     });
 
     const assigned = [...customers.values()].filter(customer => !customer.isUnassigned);
@@ -469,7 +583,6 @@
       return;
     }
 
-    const maxTotal = Math.max(...[...customers.values()].map(customer => customer.total));
     const sortedCustomers = [...customers.values()].sort((a, b) => {
       if (a.isUnassigned) return 1;
       if (b.isUnassigned) return -1;
@@ -481,7 +594,12 @@
       const customerKey = escape(customer.key);
       const detail = `${formatNum(customer.active)} active · ${formatNum(customer.retired)} retired · ${share}% of fleet`;
       const content = `<span class="customer-row-top"><strong>${name}</strong><span>${formatNum(customer.total)} vehicle${customer.total === 1 ? '' : 's'}</span></span>
-        <span class="customer-row-bottom"><span class="customer-bar"><span style="width:${customer.total / maxTotal * 100}%"></span></span><span>${detail}</span></span>`;
+        <span class="customer-row-bottom" aria-label="Complete ${customer.complete}, on track ${customer.onTrack}, due soon ${customer.dueSoon}, overdue ${customer.overdue}">
+          <span class="customer-status-count is-complete" title="Complete"><i></i>C ${formatNum(customer.complete)}</span>
+          <span class="customer-status-count is-on-track" title="On track"><i></i>T ${formatNum(customer.onTrack)}</span>
+          <span class="customer-status-count is-due-soon" title="Due soon"><i></i>S ${formatNum(customer.dueSoon)}</span>
+          <span class="customer-status-count is-overdue" title="Overdue"><i></i>O ${formatNum(customer.overdue)}</span>
+        </span>`;
       return `<li><button class="customer-row${customer.isUnassigned ? ' is-unassigned' : ''}" type="button" data-customer="${customerKey}" aria-label="Show ${name}: ${detail}">${content}</button></li>`;
     }).join('');
   }
@@ -496,7 +614,7 @@
 
     renderMetrics(vehicles);
     renderStatusMix(vehicles);
-    renderAttentionList(vehicles);
+    renderFleetTrend(ctx.getHistory ? ctx.getHistory() : []);
     renderRecentActivity(serviceLog, serviceLogFailed);
     renderCustomerBreakdown(vehicles);
 

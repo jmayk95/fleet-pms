@@ -391,30 +391,41 @@
           <article class="overview-panel attention-panel">
             <div class="overview-panel-head">
               <div>
-                <span class="section-kicker">TRIAGE</span>
-                <h2>Attention needed</h2>
+                <h2>Fleet service trends</h2>
               </div>
-              <i data-lucide="siren"></i>
+              <i data-lucide="chart-no-axes-combined"></i>
             </div>
-            <ul class="attention-list" id="attention-list"></ul>
+            <div class="fleet-trend-summary" id="fleet-trend-summary">Maintenance snapshot history</div>
+            <div class="fleet-trend-chart-wrap">
+              <canvas id="fleet-trend-chart" aria-label="Fleet maintenance status trends"></canvas>
+            </div>
+            <div class="fleet-trend-legend" aria-label="Chart legend">
+              <span><i class="trend-dot trend-overdue"></i>Overdue</span>
+              <span><i class="trend-dot trend-due-soon"></i>Due soon</span>
+              <span><i class="trend-dot trend-fleet"></i>Total fleet</span>
+            </div>
           </article>
 
           <article class="chart-panel customer-panel">
             <div class="chart-heading">
               <div>
-                <span class="section-kicker">CUSTOMER MIX</span>
                 <h2>Fleet by customer</h2>
               </div>
               <i data-lucide="users"></i>
             </div>
             <div class="customer-summary" id="customer-summary" aria-label="Customer fleet summary"></div>
+            <div class="customer-status-legend" aria-label="Customer status counts">
+              <span><i class="is-complete"></i>Complete</span>
+              <span><i class="is-on-track"></i>On track</span>
+              <span><i class="is-due-soon"></i>Due soon</span>
+              <span><i class="is-overdue"></i>Overdue</span>
+            </div>
             <ul class="customer-list" id="customer-list" aria-label="Vehicle count by customer"></ul>
           </article>
 
           <article class="overview-panel activity-panel">
             <div class="overview-panel-head">
               <div>
-                <span class="section-kicker">SERVICE LOG</span>
                 <h2>Recent completions</h2>
               </div>
               <i data-lucide="history"></i>
@@ -429,7 +440,6 @@
           <article class="chart-panel status-panel">
             <div class="chart-heading">
               <div>
-                <span class="section-kicker">MAINTENANCE</span>
                 <h2>Service status</h2>
               </div>
               <i data-lucide="chart-pie"></i>
@@ -437,6 +447,7 @@
             <div class="chart-canvas-wrap">
               <canvas id="service-status-chart"></canvas>
               <div class="chart-center-label">
+                <img id="service-status-bike" src="images/d400-blue.webp" alt="Fleet motorcycle" />
                 <span class="chart-center-value" id="pie-center-value">0</span>
                 <span class="chart-center-caption" id="pie-center-caption">vehicles</span>
               </div>

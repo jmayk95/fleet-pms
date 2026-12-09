@@ -2,7 +2,7 @@
 body[data-active-view="overview"] #main-content .page-wrap {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  overflow: visible;
   padding: 14px 24px 18px;
   scrollbar-gutter: stable;
   background-color: #f5f7fb;
@@ -51,8 +51,19 @@ body[data-active-view="overview"] #main-content .page-wrap > * {
 }
 
 body[data-active-view="overview"] #main-content .page-heading {
+  position: relative;
+  z-index: 20;
   align-items: center;
   margin-bottom: 10px;
+}
+
+body[data-active-view="overview"] .alerts-control {
+  position: relative;
+  z-index: 30;
+}
+
+body[data-active-view="overview"] .alerts-popover {
+  z-index: 1000;
 }
 
 body[data-active-view="overview"] #main-content .page-heading h1 {
@@ -283,6 +294,78 @@ body[data-active-view="overview"] #main-content .page-heading h1 {
   transition: transform 150ms ease, border-color 150ms ease, background 150ms ease;
 }
 
+.chart-center-label {
+  top: 50%;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+}
+
+#service-status-bike {
+  width: clamp(54px, 28%, 86px);
+  height: 50px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 4px rgba(27, 38, 58, 0.18));
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+#service-status-bike.is-changing {
+  opacity: 0;
+  transform: translateY(3px) scale(0.94);
+}
+
+.chart-center-value {
+  margin-top: 1px;
+  font-size: 15px;
+}
+
+.chart-center-caption {
+  font-size: 8px;
+  margin-top: 0;
+}
+
+.fleet-trend-summary {
+  margin: -2px 0 4px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.fleet-trend-chart-wrap {
+  flex: 1;
+  min-height: 100px;
+  position: relative;
+}
+
+.fleet-trend-chart-wrap canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.fleet-trend-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  padding-top: 7px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.fleet-trend-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.trend-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.trend-overdue { background: #e42926; }
+.trend-due-soon { background: #f38020; }
+.trend-fleet { background: #0084c9; }
+
 .chart-status-actions button:hover:not(:disabled) {
   border-color: var(--primary);
   background: var(--primary-soft);
@@ -323,6 +406,35 @@ body[data-active-view="overview"] #main-content .page-heading h1 {
 .customer-summary-item strong {
   font-size: 12.5px;
 }
+
+.customer-status-legend {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 0 7px;
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.customer-status-legend span {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.customer-status-legend i {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.customer-status-legend .is-complete { background: #287c56; }
+.customer-status-legend .is-on-track { background: #0876ad; }
+.customer-status-legend .is-due-soon { background: #a45b08; }
+.customer-status-legend .is-overdue { background: #b52e2b; }
 
 #overview-charts .customer-panel .customer-list {
   display: grid;
@@ -381,8 +493,39 @@ body[data-active-view="overview"] #main-content .page-heading h1 {
 }
 
 #overview-charts .customer-panel .customer-row-bottom {
-  display: none;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
 }
+
+.customer-status-count {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px 2px;
+  border-radius: 5px;
+  background: #f1f3f6;
+  color: #536071;
+  font-size: 9px;
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.customer-status-count i {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.customer-status-count.is-complete { color: #287c56; background: #eaf5ee; }
+.customer-status-count.is-on-track { color: #0876ad; background: #e9f4fa; }
+.customer-status-count.is-due-soon { color: #a45b08; background: #fff3e5; }
+.customer-status-count.is-overdue { color: #b52e2b; background: #fbeceb; }
 
 @media (max-width: 1160px) {
   #metrics.metrics {
