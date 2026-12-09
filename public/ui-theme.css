@@ -22,10 +22,10 @@
   --elev-1: 0 2px 8px rgba(0, 0, 0, 0.18), inset 0 1px rgba(255, 255, 255, 0.035);
   --elev-2: 0 12px 30px rgba(0, 0, 0, 0.24), inset 0 1px rgba(255, 255, 255, 0.06);
   --elev-3: 0 24px 70px rgba(0, 0, 0, 0.45), inset 0 1px rgba(255, 255, 255, 0.08);
-  --sidebar-bg: rgba(8, 15, 25, 0.88);
-  --sidebar-bg-2: rgba(26, 43, 63, 0.84);
-  --sidebar-border: rgba(169, 197, 229, 0.13);
-  --sidebar-text: #9cacc1;
+  --sidebar-bg: rgba(10, 20, 34, 0.88);
+  --sidebar-bg-2: rgba(39, 62, 89, 0.78);
+  --sidebar-border: rgba(194, 216, 245, 0.22);
+  --sidebar-text: #c3d2e5;
   --sidebar-text-bright: #edf4ff;
 }
 
@@ -52,10 +52,10 @@
   --elev-1: 0 2px 8px rgba(29, 55, 85, 0.06), inset 0 1px rgba(255, 255, 255, 0.88);
   --elev-2: 0 12px 30px rgba(29, 55, 85, 0.10), inset 0 1px rgba(255, 255, 255, 0.92);
   --elev-3: 0 24px 70px rgba(29, 55, 85, 0.20), inset 0 1px rgba(255, 255, 255, 0.95);
-  --sidebar-bg: rgba(255, 255, 255, 0.78);
-  --sidebar-bg-2: rgba(230, 241, 252, 0.88);
-  --sidebar-border: rgba(81, 112, 149, 0.15);
-  --sidebar-text: #60738b;
+  --sidebar-bg: rgba(235, 244, 253, 0.88);
+  --sidebar-bg-2: rgba(255, 255, 255, 0.82);
+  --sidebar-border: rgba(70, 101, 140, 0.2);
+  --sidebar-text: #40536c;
   --sidebar-text-bright: #172438;
 }
 
@@ -104,27 +104,54 @@ body[data-active-view="overview"] #main-content .page-wrap::before {
 }
 
 .sidebar {
-  border-right: 1px solid var(--sidebar-border);
-  background: var(--sidebar-bg);
-  backdrop-filter: blur(28px) saturate(1.45);
-  -webkit-backdrop-filter: blur(28px) saturate(1.45);
+  border: 1px solid var(--sidebar-border);
+  border-radius: 24px;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.15), transparent 34%),
+    linear-gradient(180deg, color-mix(in srgb, var(--sidebar-bg-2) 28%, transparent), transparent 48%),
+    var(--sidebar-bg);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset -1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 44px rgba(0, 0, 0, 0.2),
+    0 3px 10px rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(34px) saturate(175%);
+  -webkit-backdrop-filter: blur(34px) saturate(175%);
+}
+
+@media (min-width: 761px) {
+  .sidebar {
+    align-self: stretch;
+    height: calc(100% - 24px);
+    margin: 12px 0 12px 12px;
+    flex-shrink: 0;
+  }
 }
 
 .sidebar .nav-link {
   border: 1px solid transparent;
-  border-radius: 12px;
-  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+  border-radius: 14px;
+  color: var(--sidebar-text);
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
 }
 
 .sidebar .nav-link:hover {
-  background: var(--sidebar-bg-2);
-  border-color: var(--sidebar-border);
+  border-color: color-mix(in srgb, var(--sidebar-border) 84%, white);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.14), transparent 60%),
+    color-mix(in srgb, var(--sidebar-bg-2) 82%, transparent);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.18);
 }
 
 .sidebar .nav-link.active {
-  border-color: color-mix(in srgb, var(--primary) 36%, transparent);
-  background: color-mix(in srgb, var(--primary) 15%, var(--sidebar-bg));
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.08), 0 6px 18px rgba(0, 0, 0, 0.10);
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--sidebar-border));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--primary) 25%, transparent), transparent 72%),
+    color-mix(in srgb, var(--sidebar-bg-2) 72%, transparent);
+  color: var(--sidebar-text-bright);
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.2),
+    0 6px 18px rgba(0, 0, 0, 0.12);
 }
 
 .app-shell :is(.metric, .overview-panel, .chart-panel, .fleet-section, .service-section, .calendar-section, .settings-panel, .settings-tabs, .help-panel, .data-error, .network-status, .fleet-loading, .section-load-status) {
@@ -361,18 +388,29 @@ dialog.overview-detail-dialog {
 
 /* Deep glass finish for data surfaces, overlays, and transient bubbles */
 .app-shell :is(.table-scroll, .service-table-scroll, .access-table-wrap, .jo-table-wrapper) {
-  border: 1px solid var(--border-strong);
+  border: 1px solid transparent;
   border-radius: 0 0 16px 16px;
-  background: color-mix(in srgb, var(--panel) 62%, transparent);
-  box-shadow: var(--elev-2), inset 0 1px rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(24px) saturate(1.45);
-  -webkit-backdrop-filter: blur(24px) saturate(1.45);
+  background:
+    linear-gradient(color-mix(in srgb, var(--panel) 58%, transparent), color-mix(in srgb, var(--panel) 58%, transparent)) padding-box,
+    linear-gradient(135deg, rgba(255, 255, 255, 0.56), var(--border) 34%, var(--border-strong) 68%, rgba(255, 255, 255, 0.34)) border-box;
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+}
+
+.app-shell :is(.access-table-wrap, .jo-table-wrapper) {
+  border-radius: 16px;
 }
 
 .app-shell :is(.table-toolbar, .table-footer) {
   border-color: var(--border-strong);
-  background: color-mix(in srgb, var(--panel) 68%, transparent);
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.12);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.12), transparent 56%),
+    color-mix(in srgb, var(--panel) 70%, transparent);
+  color: var(--text);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.16);
 }
 
 .app-shell table {
@@ -384,8 +422,12 @@ dialog.overview-detail-dialog {
 .app-shell thead tr,
 .app-shell th,
 .app-shell .access-table th {
-  background: color-mix(in srgb, var(--panel-2) 76%, transparent);
-  color: var(--muted);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.12), transparent 62%),
+    color-mix(in srgb, var(--panel-2) 88%, transparent);
+  color: var(--text-soft);
+  font-weight: 700;
+  text-shadow: 0 1px rgba(0, 0, 0, 0.12);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
@@ -393,28 +435,30 @@ dialog.overview-detail-dialog {
 .app-shell td,
 .app-shell .access-table td {
   border-color: var(--border);
-  color: var(--text-soft);
-  background: color-mix(in srgb, var(--panel) 54%, transparent);
+  color: var(--text);
+  background: color-mix(in srgb, var(--panel) 38%, transparent);
 }
 
 .app-shell tbody tr,
 .app-shell tbody tr:nth-child(even) {
-  background: color-mix(in srgb, var(--panel) 52%, transparent);
+  background: color-mix(in srgb, var(--panel) 28%, transparent);
 }
 
 .app-shell tbody tr:hover {
-  background: color-mix(in srgb, var(--primary-soft) 64%, var(--panel));
+  background: color-mix(in srgb, var(--primary-soft) 78%, var(--panel));
 }
 
 .app-shell .table-scroll th:first-child,
 .app-shell .table-scroll td:first-child {
-  background: color-mix(in srgb, var(--panel) 86%, transparent);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  color: var(--text);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
 
 .app-shell .table-scroll th:first-child {
-  background: color-mix(in srgb, var(--panel-2) 86%, transparent);
+  background: color-mix(in srgb, var(--panel-2) 94%, transparent);
+  color: var(--text-soft);
 }
 
 .app-shell :is(.service-table-scroll, .access-table-wrap, .jo-table-wrapper) th,
@@ -573,6 +617,27 @@ dialog,
   .toast-message,
   .undo-region {
     background-color: var(--panel);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .app-shell :is(.table-scroll, .service-table-scroll, .access-table-wrap, .jo-table-wrapper) {
+    border-color: var(--border-strong);
+    background: var(--panel);
+  }
+
+  .app-shell td,
+  .app-shell .access-table td {
+    background: var(--panel);
+  }
+
+  .app-shell tbody tr,
+  .app-shell tbody tr:nth-child(even) {
+    background: var(--panel);
+  }
+
+  .sidebar {
+    background: var(--sidebar-bg);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
