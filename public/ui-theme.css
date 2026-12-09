@@ -466,6 +466,91 @@ dialog.overview-detail-dialog {
   border-color: var(--border);
 }
 
+#fleet-section .table-scroll,
+#service-section .service-table-scroll {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(color-mix(in srgb, var(--panel) 54%, transparent), color-mix(in srgb, var(--panel) 54%, transparent)) padding-box,
+    linear-gradient(135deg, rgba(255, 255, 255, 0.62), var(--border) 35%, var(--border-strong) 70%, rgba(255, 255, 255, 0.38)) border-box;
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+}
+
+#fleet-section table,
+#service-section .service-table {
+  background: transparent;
+}
+
+#fleet-section thead,
+#service-section .service-table thead {
+  background: transparent;
+}
+
+#fleet-section th,
+#service-section .service-table th {
+  border-bottom-color: var(--border-strong);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.14), transparent 62%),
+    color-mix(in srgb, var(--panel-2) 88%, transparent);
+  color: var(--text-soft);
+  font-weight: 700;
+  text-shadow: 0 1px rgba(0, 0, 0, 0.14);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+}
+
+#fleet-section td,
+#service-section .service-table td {
+  border-bottom-color: var(--border);
+  background: color-mix(in srgb, var(--panel) 32%, transparent);
+  color: var(--text);
+}
+
+#fleet-section tbody tr,
+#service-section .service-table tbody tr {
+  background: color-mix(in srgb, var(--panel) 22%, transparent);
+}
+
+#fleet-section tbody tr:hover,
+#service-section .service-table tbody tr:hover {
+  background: color-mix(in srgb, var(--primary-soft) 82%, var(--panel));
+}
+
+#fleet-section .table-scroll :is(th, td):first-child {
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+}
+
+#fleet-section .table-scroll th:first-child {
+  background: color-mix(in srgb, var(--panel-2) 96%, transparent);
+}
+
+@media (max-width: 640px) {
+  #service-section .service-table-scroll {
+    border: 1px solid transparent;
+    border-radius: 18px;
+    background:
+      linear-gradient(color-mix(in srgb, var(--panel) 52%, transparent), color-mix(in srgb, var(--panel) 52%, transparent)) padding-box,
+      linear-gradient(135deg, rgba(255, 255, 255, 0.62), var(--border) 38%, var(--border-strong) 72%, rgba(255, 255, 255, 0.38)) border-box;
+  }
+
+  #service-section .service-table tbody tr {
+    border-color: var(--border-strong);
+    background:
+      linear-gradient(145deg, rgba(255, 255, 255, 0.1), transparent 54%),
+      color-mix(in srgb, var(--panel) 64%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      0 8px 24px rgba(0, 0, 0, 0.12);
+    backdrop-filter: blur(20px) saturate(170%);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+  }
+}
+
 .app-shell :is(.drawer-hero, .drawer-kv, .drawer-card, .drawer-section, .service-history-card, .service-history-entry, .activity-entry, .checklist-task, .empty-state, .empty-state-card, .calendar-day, .calendar-event, .filter-panel, .advanced-filters, .bulk-action-bar) {
   border-color: var(--border);
   background: color-mix(in srgb, var(--panel) 62%, transparent);
@@ -494,13 +579,25 @@ dialog,
 }
 
 dialog::backdrop {
-  background: rgba(3, 10, 20, 0.52);
-  backdrop-filter: blur(10px) saturate(1.15);
-  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  background: rgba(3, 10, 20, 0.42);
+  backdrop-filter: blur(14px) saturate(1.25);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
 }
 
 :root[data-theme="light"] dialog::backdrop {
-  background: rgba(39, 61, 88, 0.25);
+  background: rgba(39, 61, 88, 0.24);
+}
+
+.vehicle-drawer-backdrop,
+.service-history-backdrop,
+.mobile-filter-backdrop {
+  background: rgba(3, 10, 20, 0.4);
+  backdrop-filter: blur(14px) saturate(1.25);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+}
+
+:root[data-theme="light"] :is(.vehicle-drawer-backdrop, .service-history-backdrop, .mobile-filter-backdrop) {
+  background: rgba(39, 61, 88, 0.22);
 }
 
 .app-shell :is(.dialog-heading, .vehicle-drawer-header, .vehicle-drawer-footer, .service-history-header, .activity-drawer-header, .alerts-popover-heading) {
@@ -622,6 +719,20 @@ dialog,
   }
 
   .app-shell :is(.table-scroll, .service-table-scroll, .access-table-wrap, .jo-table-wrapper) {
+    border-color: var(--border-strong);
+    background: var(--panel);
+  }
+
+  dialog::backdrop,
+  .vehicle-drawer-backdrop,
+  .service-history-backdrop,
+  .mobile-filter-backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  #fleet-section .table-scroll,
+  #service-section .service-table-scroll {
     border-color: var(--border-strong);
     background: var(--panel);
   }
