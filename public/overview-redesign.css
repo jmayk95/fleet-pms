@@ -5,12 +5,12 @@ body[data-active-view="overview"] #main-content .page-wrap {
   overflow: visible;
   padding: 14px 24px 18px;
   scrollbar-gutter: stable;
-  background-color: #f5f7fb;
+  background-color: #09111d;
   background-image:
-    radial-gradient(ellipse at 12% 18%, rgba(0, 174, 255, 0.13), transparent 34%),
-    radial-gradient(ellipse at 83% 14%, rgba(174, 0, 255, 0.10), transparent 32%),
-    radial-gradient(ellipse at 62% 92%, rgba(0, 255, 170, 0.10), transparent 38%),
-    linear-gradient(125deg, #f8fafc, #f1f5fb 48%, #f8f7fc);
+    radial-gradient(ellipse at 12% 18%, rgba(0, 174, 255, 0.15), transparent 34%),
+    radial-gradient(ellipse at 83% 14%, rgba(174, 0, 255, 0.12), transparent 32%),
+    radial-gradient(ellipse at 62% 92%, rgba(0, 255, 170, 0.11), transparent 38%),
+    linear-gradient(125deg, #0b1421, #0c1726 48%, #111322);
   background-size: 140% 140%;
   animation: overview-rgb-drift 18s ease-in-out infinite alternate;
 }
@@ -341,53 +341,38 @@ body[data-active-view="overview"] #main-content .page-heading h1 {
   aspect-ratio: 1;
   align-items: center;
   justify-content: center;
-  gap: 0;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.96);
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 30% 18%, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.88) 45%, rgba(223, 240, 255, 0.86) 100%);
-  box-shadow:
-    inset 0 3px 12px rgba(255, 255, 255, 0.98),
-    inset 0 -10px 24px rgba(120, 166, 214, 0.16),
-    0 0 0 3px rgba(255, 255, 255, 0.25),
-    0 7px 20px rgba(30, 65, 110, 0.2);
-  backdrop-filter: blur(12px) saturate(1.5);
-  -webkit-backdrop-filter: blur(12px) saturate(1.5);
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   transform: translate(-50%, -50%);
   z-index: 2;
 }
 
 #service-status-bike {
   position: absolute;
-  inset: 0;
-  width: 118%;
-  height: 100%;
+  top: 50%;
+  left: 50%;
+  width: 155%;
+  height: 125%;
   max-width: none;
-  margin: 0 0 0 -9%;
+  margin: 0;
   object-fit: contain;
   filter: drop-shadow(0 5px 8px rgba(27, 38, 58, 0.3));
-  transition: opacity 180ms ease, transform 180ms ease;
+  transform: translate(-50%, -50%);
+  transition: opacity 180ms ease, filter 180ms ease;
 }
 
 #service-status-bike.is-changing {
   opacity: 0;
-  transform: translateY(3px) scale(0.94);
+  filter: blur(2px);
 }
 
 .chart-center-value {
-  position: absolute;
-  z-index: 1;
-  bottom: 12%;
-  margin: 0;
-  padding: 2px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.78);
-  box-shadow: 0 2px 6px rgba(30, 65, 110, 0.12);
-  font-size: 12px;
-  line-height: 1;
-  backdrop-filter: blur(6px);
+  display: none;
 }
 
 .chart-center-caption {
@@ -667,6 +652,142 @@ body[data-active-view="overview"] #main-content .page-heading h1 {
 
   :root[data-no-anim="true"] body[data-active-view="overview"] #main-content .page-wrap,
   :root[data-no-anim="true"] body[data-active-view="overview"] #main-content .page-wrap::before {
+    animation: none;
+  }
+
+  /* App-wide dark theme and animated electric backdrop */
+  :root {
+    color-scheme: dark;
+    --primary: #67b7ff;
+    --primary-dark: #91ccff;
+    --primary-soft: rgba(57, 153, 255, 0.16);
+    --primary-tint: rgba(57, 153, 255, 0.24);
+    --secondary-soft: #102b3c;
+    --red-soft: #391e27;
+    --green: #63d69a;
+    --green-soft: #153329;
+    --text: #edf4ff;
+    --text-soft: #c3d0e2;
+    --muted: #9aa9bd;
+    --muted-2: #75859b;
+    --bg: #0a101a;
+    --panel: #111b29;
+    --panel-2: #172436;
+    --panel-3: #223248;
+    --border: #2a3a50;
+    --border-strong: #425975;
+    --elev-1: 0 1px 3px rgba(0, 0, 0, 0.24);
+    --elev-2: 0 6px 18px rgba(0, 0, 0, 0.3);
+    --elev-3: 0 16px 42px rgba(0, 0, 0, 0.48);
+    --sidebar-bg: #080e17;
+    --sidebar-bg-2: #111a27;
+    --sidebar-border: #1d2b3c;
+    --sidebar-text: #9aa9bd;
+    --sidebar-text-bright: #edf4ff;
+  }
+
+  .app-shell .page-wrap {
+    position: relative;
+    isolation: isolate;
+    background-color: #09111d;
+    background-image:
+      radial-gradient(ellipse at 12% 18%, rgba(0, 174, 255, 0.15), transparent 34%),
+      radial-gradient(ellipse at 83% 14%, rgba(174, 0, 255, 0.12), transparent 32%),
+      radial-gradient(ellipse at 62% 92%, rgba(0, 255, 170, 0.11), transparent 38%),
+      linear-gradient(125deg, #0b1421, #0c1726 48%, #111322);
+    background-size: 140% 140%;
+    animation: overview-rgb-drift 18s ease-in-out infinite alternate;
+  }
+
+  .app-shell .page-wrap::before {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.38;
+    background:
+      linear-gradient(112deg, transparent 0 23%, rgba(0, 184, 255, 0) 23.2%, rgba(0, 184, 255, 0.42) 23.3%, rgba(0, 184, 255, 0) 23.7%, transparent 24%),
+      linear-gradient(68deg, transparent 0 66%, rgba(220, 0, 255, 0) 66.2%, rgba(220, 0, 255, 0.32) 66.35%, rgba(220, 0, 255, 0) 66.7%, transparent 67%);
+    filter: drop-shadow(0 0 7px rgba(0, 190, 255, 0.7));
+    animation: overview-electric-pulse 7s ease-in-out infinite;
+  }
+
+  .app-shell .page-wrap > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .app-shell .page-heading {
+    position: relative;
+    z-index: 20;
+  }
+
+  .app-shell .alerts-control { z-index: 30; }
+  .app-shell .alerts-popover { z-index: 1000; }
+
+  .app-shell .metric,
+  .app-shell .overview-panel,
+  .app-shell .chart-panel,
+  .app-shell .table-panel,
+  .app-shell .settings-panel,
+  .app-shell .settings-sidebar,
+  .app-shell .settings-content {
+    color: var(--text);
+  }
+
+  #metrics.metrics .metric-health-hero {
+    border-color: #28415c;
+    background: linear-gradient(135deg, #132235, #172b43);
+  }
+
+  #overview-charts .attention-row,
+  #overview-charts .customer-panel .customer-row,
+  #overview-charts .customer-summary-item,
+  #overview-charts .chart-status-actions button,
+  .overview-detail-vehicle {
+    border-color: #2b4058;
+    background: linear-gradient(145deg, #17263a, #111c2c);
+    color: var(--text);
+  }
+
+  #overview-charts .attention-row:hover,
+  #overview-charts .customer-panel button.customer-row:hover,
+  #overview-charts .chart-status-actions button:hover:not(:disabled),
+  .overview-detail-vehicle:hover {
+    border-color: #4a9bea;
+    background: linear-gradient(145deg, #1d3550, #17263a);
+  }
+
+  #overview-charts .activity-row {
+    background: transparent;
+    border-bottom-color: #27394f;
+  }
+
+  #overview-charts .customer-panel .customer-row-top > span {
+    color: #8bc9ff;
+  }
+
+  .overview-detail-dialog {
+    border-color: #30455f;
+    background: #101a28;
+    color: var(--text);
+  }
+
+  .overview-detail-vehicle-icon {
+    background: #17314b;
+    color: #8bc9ff;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-shell .page-wrap,
+    .app-shell .page-wrap::before {
+      animation: none;
+    }
+  }
+
+  :root[data-no-anim="true"] .app-shell .page-wrap,
+  :root[data-no-anim="true"] .app-shell .page-wrap::before {
     animation: none;
   }
 
