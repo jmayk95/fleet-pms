@@ -571,10 +571,10 @@ async function retryAuxiliaryData(source) {
     if (source === 'history') await loadHistory();
     else await loadServiceLog();
     const failed = source === 'history' ? historyLoadFailed : serviceLogLoadFailed;
-    if (failed) showErrorToast(`Couldn't reload ${source === 'history' ? 'fleet trend history' : 'service activity'}.`);
+    if (failed) showErrorToast(`Couldn't reload ${source === 'history' ? 'snapshot history' : 'service activity'}.`);
     else {
       render();
-      showToast(`${source === 'history' ? 'Fleet trend history' : 'Service activity'} loaded`);
+      showToast(`${source === 'history' ? 'Snapshot history' : 'Service activity'} loaded`);
     }
   } finally {
     button.disabled = false;
@@ -2838,11 +2838,14 @@ async function initializeApp() {
   getVehicles: () => vehicles,
   getHistory: () => historyData,
   getServiceLog: () => serviceLog,
-  getHistoryLoadFailed: () => historyLoadFailed,
   getServiceLogLoadFailed: () => serviceLogLoadFailed,
   focusPmStatus: status => {
     setActiveView('vehicles');
     window.VehiclesView?.filterByPmStatus(status);
+  },
+  focusCustomer: customer => {
+    setActiveView('vehicles');
+    window.VehiclesView?.filterByCustomer(customer);
   }
 });
 

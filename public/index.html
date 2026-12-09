@@ -321,6 +321,11 @@
           </button>
         </section>
 
+        <section class="section-load-status history-load-status" id="history-load-status" role="status" aria-live="polite" hidden>
+          <span>Snapshot history could not be loaded. Metric trends may be incomplete.</span>
+          <button type="button" class="section-retry" id="history-retry">Retry</button>
+        </section>
+
         <!-- ============ OVERVIEW METRICS ============ -->
         <section class="metrics" id="metrics">
           <article class="metric metric-health-hero">
@@ -418,7 +423,7 @@
             </div>
           </article>
 
-          <!-- Row 3: Activity & Trend -->
+          <!-- Row 3: Activity & Customer analytics -->
           <article class="overview-panel activity-panel">
             <div class="overview-panel-head">
               <div>
@@ -434,19 +439,16 @@
             <ul class="activity-list" id="recent-activity-list"></ul>
           </article>
 
-          <article class="chart-panel">
+          <article class="chart-panel customer-panel">
             <div class="chart-heading">
               <div>
-                <span class="section-kicker">30-DAY TREND</span>
-                <h2>Fleet health over time</h2>
+                <span class="section-kicker">CUSTOMER MIX</span>
+                <h2>Fleet by customer</h2>
               </div>
-              <i data-lucide="trending-up"></i>
+              <i data-lucide="users"></i>
             </div>
-            <div class="section-load-status" id="history-load-status" role="status" aria-live="polite" hidden>
-              <span>Fleet trend history could not be loaded. Retry this section without reloading the fleet.</span>
-              <button type="button" class="section-retry" id="history-retry">Retry</button>
-            </div>
-            <div class="chart-canvas-wrap"><canvas id="fleet-trend-chart"></canvas></div>
+            <div class="customer-summary" id="customer-summary" aria-label="Customer fleet summary"></div>
+            <ul class="customer-list" id="customer-list" aria-label="Vehicle count by customer"></ul>
           </article>
 
         </section>

@@ -276,6 +276,107 @@
 .chart-status-dot.is-due-soon { background: #f38020; }
 .chart-status-dot.is-overdue { background: #e42926; }
 
+/* Customer fleet breakdown */
+.customer-panel { min-height: 280px; }
+.customer-summary {
+  display: grid;
+  grid-template-columns: 0.8fr 1.5fr 0.8fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.customer-summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--panel-2);
+}
+.customer-summary-item > span,
+.customer-summary-item small {
+  color: var(--muted);
+  font-size: 10px;
+}
+.customer-summary-item strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.customer-summary-item small { line-height: 1.3; }
+.customer-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.customer-row {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.customer-row { cursor: pointer; }
+button.customer-row:hover { border-color: var(--border); background: var(--panel-2); }
+button.customer-row:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.customer-row-top,
+.customer-row-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.customer-row-top strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.customer-row-top > span,
+.customer-row-bottom > span:last-child {
+  color: var(--muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.customer-row-bottom { justify-content: flex-start; }
+.customer-bar {
+  height: 5px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--panel-3);
+}
+.customer-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+.customer-row.is-unassigned { opacity: 0.75; }
+.customer-empty {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 /* ============================================================
    LISTS (Attention needed & Recent completions)
    ============================================================ */
@@ -442,6 +543,8 @@
   
   .overview-grid { overflow: visible; }
   .chart-panel { min-height: 250px; }
+  .customer-summary { grid-template-columns: 0.8fr 1.5fr 0.8fr; }
+  .customer-summary-item { padding: 7px; }
 }
 @media (max-width: 480px) {
   .metrics { grid-template-columns: 1fr; }

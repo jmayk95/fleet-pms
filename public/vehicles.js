@@ -441,6 +441,17 @@ function vehicleRow(v) {
     render();
   }
 
+  function filterByCustomer(customer) {
+    if (typeof customer !== 'string' || !customer.trim()) return;
+    searchTerm = '';
+    advancedFilters = { model: '', customer, depot: '', fleetStatus: '', pmStatus: '' };
+    currentPage = 0;
+    selectedVehicleIds.clear();
+    const input = document.querySelector('#vehicle-search');
+    if (input) input.value = '';
+    render();
+  }
+
   /* ---------- INIT ---------- */
   function init(options = {}) {
     deps = { ...deps, ...options };
@@ -588,6 +599,7 @@ function vehicleRow(v) {
     clearBulkSelection,
     focusVehicle,
     filterByPmStatus,
+    filterByCustomer,
     exportCsv,
     exportBrandedPdf
   };

@@ -47,6 +47,10 @@
       const button = event.target.closest('button[data-pm-status]');
       if (button && !button.disabled) ctx.focusPmStatus?.(button.dataset.pmStatus);
     });
+    document.getElementById('customer-list')?.addEventListener('click', event => {
+      const button = event.target.closest('button[data-customer]');
+      if (button && !button.disabled) ctx.focusCustomer?.(button.dataset.customer);
+    });
   }
 
   /* ---------- Aggregation helpers ---------- */
@@ -349,71 +353,66 @@
     return `${Math.floor(hr / 24)}d ago`;
   }
 
-  function renderTrendChart(history, failed = false) {
-    const canvas = document.getElementById('fleet-trend-chart');
-    if (!canvas) return;
-    const empty = canvas.parentElement.querySelector('.chart-empty');
+  function renderCustomerBreakdown(vehicles) {
+    const list = document.getElementById('customer-list');
+    const summary = document.getElementById('customer-summary');
+    if (!list || !summary) return;
 
-    const sorted = (Array.isArray(history) ? history : [])
-      .slice().sort((a, b) => String(a.date).localeCompare(String(b.date)))
-      .slice(-30);
-
-    if (sorted.length < 2) {
-      canvas.hidden = true;
-      const emptyMessage = failed
-        ? 'Trend history is unavailable.'
-        : 'Not enough history yet — check back in a few days.';
-      if (empty) {
-        empty.textContent = emptyMessage;
-        empty.hidden = false;
-      } else {
-        canvas.insertAdjacentHTML('afterend', `<div class="chart-empty">${emptyMessage}</div>`);
+    const customers = new Map();
+    vehicles.forEach(vehicle => {
+      const rawCustomer = String(vehicle.customer ?? '');
+      const key = rawCustomer.trim() ? rawCustomer : '';
+      const name = key.trim() || 'Unassigned';
+      let customer = customers.get(key);
+      if (!customer) {
+        customer = { key, name, isUnassigned: !key, total: 0, active: 0, retired: 0 };
+        customers.set(key, customer);
       }
+      customer.total++;
+      if (vehicle.fleetStatus === 'Retired') customer.retired++;
+      else customer.active++;
+    });
+
+    const assigned = [...customers.values()].filter(customer => !customer.isUnassigned);
+    const unassigned = customers.get('');
+    const largest = assigned.slice().sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))[0];
+    const assignedTotal = assigned.reduce((total, customer) => total + customer.total, 0);
+    const escape = window.FleetUtils.escapeHtml;
+    summary.innerHTML = `
+      <div class="customer-summary-item">
+        <span>Customers</span><strong>${formatNum(assigned.length)}</strong>
+      </div>
+      <div class="customer-summary-item">
+        <span>Largest account</span>
+        <strong title="${escape(largest?.name || '—')}">${escape(largest?.name || '—')}</strong>
+        <small>${largest ? `${formatNum(largest.total)} vehicles · ${Math.round(largest.total / assignedTotal * 100)}% of assigned fleet` : 'No assigned vehicles'}</small>
+      </div>
+      <div class="customer-summary-item">
+        <span>Unassigned</span><strong>${formatNum(unassigned?.total || 0)}</strong>
+      </div>`;
+
+    if (!customers.size) {
+      list.innerHTML = '<li class="customer-empty">No vehicles to summarize yet.</li>';
       return;
     }
-    canvas.hidden = false;
-    if (empty) empty.hidden = true;
 
-    updateChart('trend', canvas, {
-      type: 'line',
-      data: {
-        labels: sorted.map(h => String(h.date).slice(5)),
-        datasets: [
-          {
-            label: 'Overdue',
-            data: sorted.map(h => Number(h.overdue) || 0),
-            borderColor: '#e42926',
-            backgroundColor: 'rgba(228, 41, 38, 0.08)',
-            tension: 0.35,
-            fill: true,
-            pointRadius: 2,
-            pointHoverRadius: 4
-          },
-          {
-            label: 'Due Soon',
-            data: sorted.map(h => Number(h.dueSoon) || 0),
-            borderColor: '#f38020',
-            backgroundColor: 'rgba(243, 128, 32, 0.08)',
-            tension: 0.35,
-            fill: true,
-            pointRadius: 2,
-            pointHoverRadius: 4
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: {
-          legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, padding: 12, font: { size: 11 } } }
-        },
-        scales: {
-          x: { grid: { display: false }, ticks: { font: { size: 10 } } },
-          y: { beginAtZero: true, ticks: { precision: 0, font: { size: 10 } } }
-        }
-      }
+    const maxTotal = Math.max(...[...customers.values()].map(customer => customer.total));
+    const sortedCustomers = [...customers.values()].sort((a, b) => {
+      if (a.isUnassigned) return 1;
+      if (b.isUnassigned) return -1;
+      return b.total - a.total || a.name.localeCompare(b.name);
     });
+    list.innerHTML = sortedCustomers.map(customer => {
+      const share = vehicles.length ? Math.round(customer.total / vehicles.length * 100) : 0;
+      const name = escape(customer.name);
+      const customerKey = escape(customer.key);
+      const detail = `${formatNum(customer.active)} active · ${formatNum(customer.retired)} retired · ${share}% of fleet`;
+      const content = `<span class="customer-row-top"><strong>${name}</strong><span>${formatNum(customer.total)} vehicle${customer.total === 1 ? '' : 's'}</span></span>
+        <span class="customer-row-bottom"><span class="customer-bar"><span style="width:${customer.total / maxTotal * 100}%"></span></span><span>${detail}</span></span>`;
+      return customer.isUnassigned
+        ? `<li class="customer-row is-unassigned">${content}</li>`
+        : `<li><button class="customer-row" type="button" data-customer="${customerKey}" aria-label="View ${name}: ${detail}">${content}</button></li>`;
+    }).join('');
   }
 
   /* ---------- Main render ---------- */
@@ -421,16 +420,14 @@
   function render() {
     if (!ctx || !ctx.getVehicles) return;
     const vehicles = ctx.getVehicles() || [];
-    const history = ctx.getHistory ? ctx.getHistory() : [];
     const serviceLog = ctx.getServiceLog ? ctx.getServiceLog() : [];
-    const historyFailed = ctx.getHistoryLoadFailed ? ctx.getHistoryLoadFailed() : false;
     const serviceLogFailed = ctx.getServiceLogLoadFailed ? ctx.getServiceLogLoadFailed() : false;
 
     renderMetrics(vehicles);
     renderStatusMix(vehicles);
     renderAttentionList(vehicles);
     renderRecentActivity(serviceLog, serviceLogFailed);
-    renderTrendChart(history, historyFailed);
+    renderCustomerBreakdown(vehicles);
 
   }
 
