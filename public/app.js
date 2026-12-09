@@ -23,10 +23,12 @@ const SESSION_TIMEOUT_MS = 10 * 60 * 1000;
 
 function readThemePreference() {
   try {
-    return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
-  } catch {
-    return 'dark';
+    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+    if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
+  } catch (error) {
+    console.warn('[Fleetline] Could not read theme preference:', error);
   }
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
 function applyTheme(theme, persist = false) {
@@ -60,6 +62,15 @@ applyTheme(readThemePreference());
 document.getElementById('theme-toggle')?.addEventListener('click', () => {
   const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   applyTheme(nextTheme, true);
+});
+
+window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', (event) => {
+  try {
+    if (localStorage.getItem(THEME_STORAGE_KEY)) return;
+  } catch (error) {
+    console.warn('[Fleetline] Could not read theme preference:', error);
+  }
+  applyTheme(event.matches ? 'dark' : 'light');
 });
 
 /* ============ JOB ORDER MARKERS ============ */

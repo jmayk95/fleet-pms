@@ -24,16 +24,22 @@
   <link rel="stylesheet" href="calendar.css" />
   <link rel="stylesheet" href="ui-theme.css" />
 
-  <!-- ============ PRE-PAINT: apply saved sidebar state before first paint ============ -->
+  <!-- ============ PRE-PAINT: apply saved preferences before first paint ============ -->
   <script>
+    var _systemTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     try {
       var _sb = localStorage.getItem('fleetline-sidebar-collapsed-v1');
+      var _theme = localStorage.getItem('fleetline-theme-v1');
       document.documentElement.dataset.sidebar = (_sb === 'true') ? 'collapsed' : 'expanded';
-      document.documentElement.dataset.theme = localStorage.getItem('fleetline-theme-v1') === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = (_theme === 'light' || _theme === 'dark') ? _theme : _systemTheme;
     } catch (e) {
       document.documentElement.dataset.sidebar = 'expanded';
-      document.documentElement.dataset.theme = 'dark';
+      document.documentElement.dataset.theme = _systemTheme;
     }
+    document.querySelector('meta[name="theme-color"]').setAttribute(
+      'content',
+      document.documentElement.dataset.theme === 'dark' ? '#111827' : '#f5f7fb'
+    );
   </script>
 
 </head>
