@@ -190,40 +190,9 @@ body[data-active-view="overview"] #main-content .page-heading h1 {
   isolation: isolate;
 }
 
-#overview-charts .status-panel .chart-canvas-wrap::after {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  top: 50%;
-  left: 50%;
-  width: min(76%, 260px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    rgba(255, 255, 255, 0.06) 205deg,
-    rgba(255, 255, 255, 0.95) 232deg,
-    rgba(165, 235, 255, 0.6) 246deg,
-    rgba(255, 255, 255, 0.05) 267deg,
-    transparent 300deg,
-    transparent 360deg
-  );
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 13px), #000 calc(100% - 11px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 13px), #000 calc(100% - 11px));
-  filter: drop-shadow(0 0 5px rgba(145, 225, 255, 0.75));
-  animation: service-ring-gloss 5s linear infinite;
-}
-
 #overview-charts .status-panel .chart-canvas-wrap canvas {
   position: relative;
   z-index: 0;
-}
-
-@keyframes service-ring-gloss {
-  to { rotate: 360deg; }
 }
 
 #overview-charts .status-panel .chart-status-actions {
@@ -333,16 +302,33 @@ body[data-active-view="overview"] #main-content .page-heading h1 {
 
 .chart-center-label {
   top: 50%;
+  left: 50%;
+  right: auto;
+  width: clamp(118px, 48%, 150px);
+  aspect-ratio: 1;
   align-items: center;
   justify-content: center;
-  transform: translateY(-50%);
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.76) 42%, rgba(232, 243, 255, 0.72) 100%);
+  box-shadow:
+    inset 0 2px 8px rgba(255, 255, 255, 0.92),
+    inset 0 -8px 18px rgba(120, 166, 214, 0.12),
+    0 5px 16px rgba(30, 65, 110, 0.14);
+  backdrop-filter: blur(9px) saturate(1.35);
+  -webkit-backdrop-filter: blur(9px) saturate(1.35);
+  transform: translate(-50%, -50%);
+  z-index: 2;
 }
 
 #service-status-bike {
-  width: clamp(86px, 46%, 132px);
-  height: clamp(64px, 48%, 96px);
+  width: 78%;
+  height: 66%;
   object-fit: contain;
-  filter: drop-shadow(0 5px 7px rgba(27, 38, 58, 0.24));
+  filter: drop-shadow(0 5px 7px rgba(27, 38, 58, 0.26));
   transition: opacity 180ms ease, transform 180ms ease;
 }
 
@@ -627,15 +613,13 @@ body[data-active-view="overview"] #main-content .page-heading h1 {
 
   @media (prefers-reduced-motion: reduce) {
     body[data-active-view="overview"] #main-content .page-wrap,
-    body[data-active-view="overview"] #main-content .page-wrap::before,
-    #overview-charts .status-panel .chart-canvas-wrap::after {
+    body[data-active-view="overview"] #main-content .page-wrap::before {
       animation: none;
     }
   }
 
   :root[data-no-anim="true"] body[data-active-view="overview"] #main-content .page-wrap,
-  :root[data-no-anim="true"] body[data-active-view="overview"] #main-content .page-wrap::before,
-  :root[data-no-anim="true"] #overview-charts .status-panel .chart-canvas-wrap::after {
+  :root[data-no-anim="true"] body[data-active-view="overview"] #main-content .page-wrap::before {
     animation: none;
   }
 
