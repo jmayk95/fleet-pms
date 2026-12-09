@@ -1248,7 +1248,6 @@ function setActiveView(view) {
   document.querySelector('#page-title').textContent = titles[view][0];
   document.querySelector('.page-subtitle').textContent = titles[view][1];
   document.querySelector('#metrics').hidden = view !== 'overview';
-  document.querySelector('#overview-analytics').hidden = view !== 'overview';
   document.querySelector('#overview-charts').hidden = view !== 'overview';
   document.querySelector('#fleet-section').hidden = view !== 'vehicles';
   document.querySelector('#service-section').hidden = view !== 'service';
