@@ -6,16 +6,13 @@
   const charts = {};
   let chartLibrary;
   let bikeRotationTimer;
-  const bikeImages = [
-    'images/d400-blue-profile.webp',
-    'images/d400-red-profile.webp',
-    'images/d400-black-profile.webp',
-    'images/d400-white-profile.webp',
-    'images/r280-blue-profile.webp',
-    'images/r280-red-profile.webp',
-    'images/r280-black-profile.webp',
-    'images/r280-white-profile.webp'
-  ];
+  const bikeImages = Object.entries(import.meta.glob('./images/*-profile.webp', {
+    eager: true,
+    query: '?url',
+    import: 'default'
+  }))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, imageUrl]) => imageUrl);
 
   function getChartConstructor() {
     if (!chartLibrary) chartLibrary = import('chart.js/auto').then(module => module.default);
@@ -164,8 +161,9 @@
 
   function startBikeRotation() {
     const image = document.getElementById('service-status-bike');
-    if (!image || bikeRotationTimer) return;
+    if (!image || bikeRotationTimer || !bikeImages.length) return;
     let index = 0;
+    image.src = bikeImages[index];
     bikeRotationTimer = window.setInterval(() => {
       index = (index + 1) % bikeImages.length;
       image.classList.add('is-changing');
@@ -412,9 +410,17 @@
         labels: ['Complete', 'On Track', 'Due Soon', 'Overdue'],
         datasets: [{
           data: [counts.complete, counts['on-track'], counts['due-soon'], counts.overdue],
-          backgroundColor: ['#4a9c6c', '#0084c9', '#f38020', '#e42926'],
-          borderWidth: 0,
-          hoverOffset: 4
+          backgroundColor: [
+            'rgba(74, 156, 108, 0.78)',
+            'rgba(0, 132, 201, 0.78)',
+            'rgba(243, 128, 32, 0.78)',
+            'rgba(228, 41, 38, 0.78)'
+          ],
+          borderColor: 'rgba(255, 255, 255, 0.88)',
+          borderWidth: 2,
+          borderRadius: 5,
+          spacing: 2,
+          hoverOffset: 7
         }]
       },
       options: {
