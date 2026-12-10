@@ -1326,3 +1326,20 @@ body[data-active-view="overview"] #dashboard-hero {
   line-height: 1.25;
   white-space: nowrap;
 }
+
+
+/* Keep exactly one theme-specific motorcycle image visible.
+   The shared alignment rule above sets img display:block, so these explicit
+   selectors must take precedence over that generic display declaration. */
+:root[data-theme="dark"] .dashboard-bike .bike-image-dark {
+  display: block !important;
+}
+:root[data-theme="dark"] .dashboard-bike .bike-image-light {
+  display: none !important;
+}
+:root[data-theme="light"] .dashboard-bike .bike-image-dark {
+  display: none !important;
+}
+:root[data-theme="light"] .dashboard-bike .bike-image-light {
+  display: block !important;
+}
