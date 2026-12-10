@@ -1048,3 +1048,112 @@ body[data-active-view="overview"] .header-avatar {
 #overview-charts.dashboard-panels .activity-plate { font-size: 12px; }
 #overview-charts.dashboard-panels .activity-desc,
 #overview-charts.dashboard-panels .activity-when { font-size: 12px; }
+
+
+/* Final dashboard spacing, motorcycle baseline, and quieter analytics. */
+body[data-active-view="overview"] #main-content .page-wrap {
+  padding-top: 8px;
+}
+body[data-active-view="overview"] #dashboard-hero.dashboard-hero {
+  margin-top: -8px;
+}
+#metrics.dashboard-kpis {
+  margin-top: -16px;
+}
+#overview-charts.dashboard-panels {
+  margin-top: -10px;
+}
+
+/* Keep both motorcycle tires on one shared baseline. */
+.dashboard-hero-bikes {
+  align-items: stretch;
+  margin-bottom: -20px;
+}
+.dashboard-hero-bikes .dashboard-bike {
+  align-self: stretch;
+  height: 100%;
+  min-height: 0;
+  justify-content: flex-end;
+}
+.dashboard-hero-bikes .dashboard-bike img {
+  object-position: center bottom;
+}
+
+/* Tone down analytics color intensity without reducing text contrast. */
+#overview-charts.dashboard-panels canvas {
+  filter: saturate(0.68);
+}
+#overview-charts.dashboard-panels .performance-score strong {
+  color: color-mix(in srgb, var(--chart-vivid-blue) 72%, var(--text));
+  text-shadow: none;
+}
+#overview-charts.dashboard-panels .performance-score .health-ring-svg {
+  filter: none;
+}
+#overview-charts.dashboard-panels .health-ring-bar {
+  opacity: 0.78;
+}
+#overview-charts.dashboard-panels .dashboard-status-legend .chart-status-dot {
+  box-shadow: none;
+  opacity: 0.78;
+}
+#overview-charts.dashboard-panels .dashboard-status-legend button:hover:not(:disabled) {
+  transform: none;
+}
+
+/* Recent activity stays in a compact vertical timeline inside its panel. */
+#overview-charts.dashboard-panels .activity-panel {
+  min-height: 390px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#overview-charts.dashboard-panels .activity-panel .activity-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 300px;
+  overflow-y: auto;
+}
+#overview-charts.dashboard-panels .activity-row {
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  min-height: 0;
+  padding: 8px 2px;
+}
+#overview-charts.dashboard-panels .activity-dot {
+  width: 30px;
+  height: 30px;
+}
+#overview-charts.dashboard-panels .activity-dot svg {
+  width: 14px;
+  height: 14px;
+}
+#overview-charts.dashboard-panels .activity-main-single {
+  min-width: 0;
+  gap: 2px;
+}
+#overview-charts.dashboard-panels .activity-customer,
+#overview-charts.dashboard-panels .activity-plate,
+#overview-charts.dashboard-panels .activity-desc {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#overview-charts.dashboard-panels .activity-when {
+  grid-column: 2;
+  justify-self: start;
+  margin-top: 1px;
+  font-size: 11px;
+}
+@media (max-width: 760px) {
+  #overview-charts.dashboard-panels .activity-panel {
+    min-height: 390px;
+  }
+  #overview-charts.dashboard-panels .activity-panel .activity-list {
+    max-height: 320px;
+  }
+}
