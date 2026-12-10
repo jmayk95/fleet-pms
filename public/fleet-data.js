@@ -8,15 +8,26 @@ function daysUntil(dateString, todayKey) {
   const match = String(dateString || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!match) return null;
   const [, year, month, day] = match;
-  const date = new Date(Number(year), Number(month) - 1, Number(day));
-  if (Number.isNaN(date.getTime())) return null;
+  const numericYear = Number(year);
+  const numericMonth = Number(month);
+  const numericDay = Number(day);
+  const date = new Date(numericYear, numericMonth - 1, numericDay);
+  if (
+    Number.isNaN(date.getTime())
+    || date.getFullYear() !== numericYear
+    || date.getMonth() !== numericMonth - 1
+    || date.getDate() !== numericDay
+  ) return null;
   const today = new Date(`${todayKey}T00:00:00`);
   return Math.round((date - today) / 86400000);
 }
 
-function safeNumber(value) {
-  const number = Number(String(value ?? '').replace(/[^\d.-]/g, ''));
-  return Number.isNaN(number) ? 0 : number;
+function finiteNumber(value) {
+  if (value === null || value === undefined || String(value).trim() === '') return null;
+  const cleaned = String(value).replace(/[^\d.-]/g, '');
+  if (!cleaned) return null;
+  const number = Number(cleaned);
+  return Number.isFinite(number) ? number : null;
 }
 
 export function getServiceStatus(vehicle, logic = 'both', now = new Date()) {
@@ -28,31 +39,37 @@ export function getServiceStatus(vehicle, logic = 'both', now = new Date()) {
   const cached = statusCache.get(vehicle);
   if (cached?.key === key) return cached.status;
 
-  const complete = vehicle.nextMilestone === 'All Complete' || safeNumber(vehicle.threshold) === 0;
+  const threshold = finiteNumber(vehicle.threshold);
+  const odometer = finiteNumber(vehicle.odometer);
+  const complete = vehicle.nextMilestone === 'All Complete' || threshold === 0;
   const overviewComplete = String(vehicle.nextMilestone || '').trim().toLowerCase() === 'all complete'
-    || (Number(vehicle.threshold) || 0) === 0;
+    || threshold === 0;
   const parsedDays = daysUntil(vehicle.dueDate, todayKey);
-  const days = parsedDays ?? 0;
-  const km = safeNumber(vehicle.threshold) - safeNumber(vehicle.odometer);
-  const overviewKm = (Number(vehicle.threshold) || 0) - (Number(vehicle.odometer) || 0);
-  const overdue = !complete && (logic === 'days' ? days < 0 : logic === 'km' ? km < 0 : days < 0 || km < 0);
+  const km = threshold !== null && odometer !== null ? threshold - odometer : null;
+  const hasDays = parsedDays !== null;
+  const hasKm = km !== null;
+  const overdue = !complete && (
+    logic === 'days' ? hasDays && parsedDays < 0
+      : logic === 'km' ? hasKm && km < 0
+        : (hasDays && parsedDays < 0) || (hasKm && km < 0)
+  );
   const dueSoon = !complete && !overdue && (
-    logic === 'days' ? days >= 0 && days <= 15
-      : logic === 'km' ? km >= 0 && km <= 200
-        : (days >= 0 && days <= 15) || (km >= 0 && km <= 200)
+    logic === 'days' ? hasDays && parsedDays >= 0 && parsedDays <= 15
+      : logic === 'km' ? hasKm && km >= 0 && km <= 200
+        : (hasDays && parsedDays >= 0 && parsedDays <= 15) || (hasKm && km >= 0 && km <= 200)
   );
   const bucket = complete ? 'complete'
     : overdue ? 'overdue'
-      : days >= 0 && days <= 15 ? 'due-soon' : 'on-track';
+      : hasDays && parsedDays >= 0 && parsedDays <= 15 ? 'due-soon' : 'on-track';
   const overviewOverdue = !overviewComplete && (
-    logic === 'days' ? parsedDays !== null && parsedDays < 0
-      : logic === 'km' ? overviewKm < 0
-        : (parsedDays !== null && parsedDays < 0) || overviewKm < 0
+    logic === 'days' ? hasDays && parsedDays < 0
+      : logic === 'km' ? hasKm && km < 0
+        : (hasDays && parsedDays < 0) || (hasKm && km < 0)
   );
   const overviewDueSoon = !overviewComplete && !overviewOverdue && (
-    logic === 'days' ? parsedDays !== null && parsedDays >= 0 && parsedDays <= 15
-      : logic === 'km' ? overviewKm >= 0 && overviewKm <= 200
-        : (parsedDays !== null && parsedDays >= 0 && parsedDays <= 15) || (overviewKm >= 0 && overviewKm <= 200)
+    logic === 'days' ? hasDays && parsedDays >= 0 && parsedDays <= 15
+      : logic === 'km' ? hasKm && km >= 0 && km <= 200
+        : (hasDays && parsedDays >= 0 && parsedDays <= 15) || (hasKm && km >= 0 && km <= 200)
   );
   const status = {
     complete,

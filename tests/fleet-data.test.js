@@ -44,8 +44,21 @@ test('service status is cached and invalidated when its inputs change', () => {
     odometer: 500,
     dueDate: ''
   }, 'days', today);
-  assert.equal(missingDate.dueSoon, true);
+  assert.equal(missingDate.dueSoon, false);
+  assert.equal(missingDate.bucket, 'on-track');
   assert.equal(missingDate.overviewBucket, 'on-track');
+
+  const invalidData = getServiceStatus({
+    nextMilestone: '1st Service',
+    threshold: 'not available',
+    odometer: '',
+    dueDate: '2026-02-31'
+  }, 'both', today);
+  assert.equal(invalidData.complete, false);
+  assert.equal(invalidData.overdue, false);
+  assert.equal(invalidData.dueSoon, false);
+  assert.equal(invalidData.bucket, 'on-track');
+  assert.equal(invalidData.overviewBucket, 'on-track');
 });
 
 test('vehicle filtering and sorting preserve exact filters and search matches', () => {

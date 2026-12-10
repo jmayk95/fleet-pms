@@ -190,11 +190,6 @@
   width: 110px;
   min-width: 110px;
 }
-.service-table th:first-child,
-.service-table td:first-child {
-  width: 110px;
-  min-width: 110px;
-}
 .td-vin {
   font-family: monospace;
   font-size: 10.5px;
