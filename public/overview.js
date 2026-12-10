@@ -52,7 +52,7 @@
     const chartText = rootStyle.getPropertyValue('--text').trim() || '#202839';
     const chartPanel = rootStyle.getPropertyValue('--panel').trim() || '#ffffff';
     const gradient = canvas.getContext('2d').createLinearGradient(0, 0, 0, 190);
-    gradient.addColorStop(0, `${chartPrimary}66`);
+    gradient.addColorStop(0, `${chartPrimary}cc`);
     gradient.addColorStop(1, `${chartPrimary}00`);
 
     updateChart('fleetTrend', canvas, {
