@@ -1777,11 +1777,11 @@ function validateForm(formEl) {
   else { if (errorBanner) errorBanner.hidden = true; }
   return valid;
 }
-document.querySelector('#add-vehicle').addEventListener('click', () => openDialog(null));
+document.querySelector('#add-vehicle')?.addEventListener('click', () => openDialog(null));
 form.addEventListener('input', persistVehicleDraft);
 form.addEventListener('change', persistVehicleDraft);
-document.querySelector('.dialog-close').addEventListener('click', () => { clearVehicleDraft(); dialog.close(); });
-document.querySelector('#cancel-dialog').addEventListener('click', () => { clearVehicleDraft(); dialog.close(); });
+document.querySelector('.dialog-close')?.addEventListener('click', () => { clearVehicleDraft(); dialog.close(); });
+document.querySelector('#cancel-dialog')?.addEventListener('click', () => { clearVehicleDraft(); dialog.close(); });
 form.elements.saleDate.addEventListener('input', updateServiceFields);
 form.elements.lastService.addEventListener('change', updateServiceFields);
 form.elements.vin.addEventListener('input', e => { 
@@ -2203,7 +2203,7 @@ function openServiceDialog(v) {
   updateCompleteButtonState();
 }
 
-document.querySelector('.service-close').addEventListener('click', () => { closeChecklistDialog(); serviceDialog.close(); });
+document.querySelector('.service-close')?.addEventListener('click', () => { closeChecklistDialog(); serviceDialog.close(); });
 
 document.querySelector('#service-print-btn')?.addEventListener('click', () => {
   serviceDialog.close();
@@ -2343,7 +2343,7 @@ serviceForm.elements.workStatus.addEventListener('change', (e) => {
   updateCompleteButtonState();
 });
 
-document.querySelector('#service-complete').addEventListener('click', async () => {
+document.querySelector('#service-complete')?.addEventListener('click', async () => {
   const v = vehicles.find(x => x.id === activeServiceVehicleId);
   if (!v) return;
   if (serviceForm.elements.workStatus.value !== 'In Progress') { showToast("Set work status to 'In Progress' before completing."); return; }
@@ -2432,7 +2432,7 @@ function switchSettingsTab(tab) {
   if (tab === 'audit') refreshAuditLog();
 }
 document.querySelectorAll('.settings-tab').forEach(tab => tab.addEventListener('click', () => switchSettingsTab(tab.dataset.tab)));
-document.querySelector('.settings-close').addEventListener('click', () => settingsDialog.close());
+document.querySelector('.settings-close')?.addEventListener('click', () => settingsDialog.close());
 document.querySelectorAll('.density-switch button').forEach(btn => btn.addEventListener('click', () => {
   const d = btn.dataset.density;
   if (!d || d === prefs.density) return;
@@ -2471,7 +2471,7 @@ bindPrefToggle('set-show-alerts', 'showAlerts');
 bindPrefToggle('set-show-help', 'showHelp');
 bindPrefToggle('set-compact-heading', 'compactHeading');
 bindPrefToggle('set-reduce-motion', 'reduceMotion');
-document.querySelector('#set-reset').addEventListener('click', async () => {
+document.querySelector('#set-reset')?.addEventListener('click', async () => {
   if (!isAdmin()) return;
   const ok = await showConfirm({ title: 'Reset all settings?', description: 'Density, date format, and all other preferences will return to their defaults.', variant: 'warning', confirmLabel: 'Reset settings' });
   if (!ok) return;
@@ -2644,7 +2644,7 @@ accessForm.addEventListener('submit', async e => {
     message.classList.add('is-error');
   }
 });
-document.querySelector('#access-rows').addEventListener('click', async e => {
+document.querySelector('#access-rows')?.addEventListener('click', async e => {
   if (!isAdmin()) return;
   const resetBtn = e.target.closest('[data-reset-password]');
   if (resetBtn) {
@@ -2713,7 +2713,7 @@ document.querySelector('#profile-save')?.addEventListener('click', async () => {
     } catch (err) { message.textContent = 'Failed: ' + err.message; message.classList.add('is-error'); }
   } else { message.textContent = '✓ No changes to save.'; }
 });
-document.querySelector('#profile-signout').addEventListener('click', () => { settingsDialog.close(); signOut(); });
+document.querySelector('#profile-signout')?.addEventListener('click', () => { settingsDialog.close(); signOut(); });
 
 /* ============ BULK DIALOGS ============ */
 const bulkStatusDialog = document.querySelector('#bulk-status-dialog');
@@ -2883,11 +2883,11 @@ if (alertsButton && alertsPopover) {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !alertsPopover.hidden) { alertsPopover.hidden = true; alertsButton.setAttribute('aria-expanded', 'false'); alertsButton.focus(); }
   });
-  document.querySelector('#alerts-view-schedule').addEventListener('click', () => {
+  document.querySelector('#alerts-view-schedule')?.addEventListener('click', () => {
     alertsPopover.hidden = true; alertsButton.setAttribute('aria-expanded', 'false');
     setActiveView('service');
   });
-  document.querySelector('#operational-alert-list').addEventListener('click', e => {
+  document.querySelector('#operational-alert-list')?.addEventListener('click', e => {
     const btn = e.target.closest('[data-alert-vehicle]');
     if (!btn) return;
     alertsPopover.hidden = true; alertsButton.setAttribute('aria-expanded', 'false');
@@ -2911,8 +2911,8 @@ function openActivityDialog() {
 }
 // The redesigned overview uses #activity-view-all; the legacy #activity-jump control no longer exists.
 document.querySelector('#activity-view-all')?.addEventListener('click', openActivityDialog);
-document.querySelector('.activity-close').addEventListener('click', () => activityDialog.close());
-activityDialog.addEventListener('click', e => { if (e.target === activityDialog) activityDialog.close(); });
+document.querySelector('.activity-close')?.addEventListener('click', () => activityDialog.close());
+activityDialog?.addEventListener('click', e => { if (e.target === activityDialog) activityDialog.close(); });
 
 /* ============ BOOT ============ */
 async function initializeApp() {
