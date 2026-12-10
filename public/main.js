@@ -79,7 +79,7 @@ import './calendar.js';
 import './app.js';
 
 const overviewAssets = {
-  skyline: new URL('./images/skyline.svg', import.meta.url).href
+  skyline: new URL('./images/skyline.png', import.meta.url).href
 };
 
 document.querySelectorAll('[data-overview-asset]').forEach(image => {

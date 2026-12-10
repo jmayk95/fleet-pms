@@ -128,6 +128,10 @@ body[data-active-view="overview"] #main-content .page-wrap {
     linear-gradient(135deg, var(--dash-page-start), color-mix(in srgb, var(--dash-page-start) 88%, var(--primary)) 54%, var(--dash-page-end));
 }
 
+body:not([data-active-view="overview"]) .dashboard-hero {
+  display: none !important;
+}
+
 body[data-active-view="overview"] #main-content .page-heading {
   position: relative;
   z-index: 20;
