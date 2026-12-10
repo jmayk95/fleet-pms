@@ -35,16 +35,15 @@
   padding: 20px 0 14px;
 }
 :root[data-sidebar="collapsed"] .sidebar-logos {
-  gap: 8px;
+  flex-direction: column;
+  gap: 10px;
   padding: var(--sp-3) 0;
   height: 160px;
   justify-content: center;
 }
-:root[data-sidebar="collapsed"] .sidebar-logo-e88 { width: 38px; }
-:root[data-sidebar="collapsed"] .sidebar-logo-nrd {
-  display: block;
-  width: 26px;
-}
+:root[data-sidebar="collapsed"] .sidebar-logo-e88 { width: 42px; height: 34px; }
+:root[data-sidebar="collapsed"] .sidebar-logo-nrd { display: block; width: 34px; height: 30px; }
+:root[data-sidebar="collapsed"] .sidebar-logo-divider { width: 28px; height: 1px; }
 :root[data-sidebar="collapsed"] .workspace-label,
 :root[data-sidebar="collapsed"] .nav-text,
 :root[data-sidebar="collapsed"] .nav-count,
@@ -106,24 +105,31 @@
 /* ---------- 4. LOGOS ---------- */
 .sidebar-logos {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: var(--sp-3);
+  justify-content: center;
+  gap: 12px;
   padding: var(--sp-4) 0 var(--sp-5);
   border-bottom: 1px solid var(--sidebar-border);
   margin-bottom: 18px;
-  text-decoration: none;
-  color: inherit;
   transition: padding 0.25s;
-  height: 160px;
-  justify-content: center;
+  height: 112px;
 }
 .sidebar-logos img {
+  display: block;
+  max-width: 100%;
+  object-fit: contain;
   background: none;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
 }
-.sidebar-logo-e88 { width: 115px; height: auto; }
-.sidebar-logo-nrd { width: 80px; height: auto; }
+.sidebar-logo-e88 { width: 92px; height: 58px; }
+.sidebar-logo-nrd { width: 70px; height: 58px; }
+.sidebar-logo-divider {
+  width: 1px;
+  height: 38px;
+  flex: 0 0 auto;
+  background: var(--sidebar-border);
+}
 .fleetline-wordmark {
   display: flex;
   align-items: center;
@@ -373,13 +379,11 @@
     padding: 14px 6px;
   }
   .sidebar-collapse-btn { display: none; }
-  .sidebar-logos { padding: var(--sp-2) 0 14px; }
-  .fleetline-wordmark { font-size: 0; }
-  .fleetline-mark { width: 40px; height: 40px; }
-  .fleetline-product-name,
+  .sidebar-logos { flex-direction: column; gap: 5px; height: auto; min-height: 112px; padding: var(--sp-2) 0 14px; }
+  .sidebar-logo-e88 { width: 42px; height: 34px; }
+  .sidebar-logo-nrd { display: block; width: 34px; height: 28px; }
+  .sidebar-logo-divider { width: 28px; height: 1px; }
   .company-card > span:last-child { display: none; }
-  .sidebar-logo-e88 { width: 42px; overflow: hidden; }
-  .sidebar-logo-nrd { display: none; }
   .workspace-label,
   .nav-text,
   .nav-count { display: none; }
