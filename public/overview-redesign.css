@@ -215,6 +215,10 @@ body[data-active-view="overview"] .header-profile {
   opacity: 0.25;
   pointer-events: none;
 }
+:root[data-theme="dark"] .dashboard-skyline {
+  opacity: 0.18;
+  filter: saturate(0.8) brightness(0.72);
+}
 .dashboard-hero-scene-dark,
 .dashboard-hero-scene-light { pointer-events: none; }
 .dashboard-hero-copy { position: relative; z-index: 3; max-width: 48%; }
