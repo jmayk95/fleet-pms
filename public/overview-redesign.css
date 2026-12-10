@@ -167,6 +167,9 @@ body[data-active-view="overview"] .alerts-popover { z-index: 1000; }
   isolation: isolate;
   transition: background-color 300ms ease, border-color 300ms ease, box-shadow 300ms ease;
 }
+.dashboard-hero[hidden] {
+  display: none !important;
+}
 body[data-active-view="overview"] .page-wrap,
 body[data-active-view="overview"] .sidebar,
 body[data-active-view="overview"] .dashboard-hero,
@@ -189,6 +192,20 @@ body[data-active-view="overview"] .header-profile {
 
 .dashboard-hero-scene-dark { opacity: 1; }
 .dashboard-hero-scene-light { opacity: 0; }
+.dashboard-hero-scene::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background-image: url('./images/skyline.png');
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-size: 100% 88%;
+  opacity: 0.55;
+}
+.dashboard-hero-scene-dark::before {
+  opacity: 0.34;
+  filter: saturate(0.8) brightness(0.72);
+}
 .dashboard-hero-scene-dark::after {
   position: absolute;
   right: 0;
@@ -207,21 +224,6 @@ body[data-active-view="overview"] .header-profile {
   background:
     linear-gradient(to top, var(--dash-fog-strong), var(--dash-fog-mid) 13%, transparent 37%),
     linear-gradient(to top, transparent 0 9%, var(--dash-water) 10%, var(--dash-water-shine) 13%, transparent 20%);
-}
-.dashboard-skyline {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 88%;
-  object-fit: fill;
-  opacity: 0.55;
-  pointer-events: none;
-}
-:root[data-theme="dark"] .dashboard-skyline {
-  opacity: 0.34;
-  filter: saturate(0.8) brightness(0.72);
 }
 .dashboard-hero-scene-dark,
 .dashboard-hero-scene-light { pointer-events: none; }
@@ -776,7 +778,6 @@ body[data-active-view="overview"] .header-avatar {
 
 @media (max-width: 1200px) {
   #metrics.dashboard-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .dashboard-skyline { height: 64%; }
   #overview-charts.dashboard-panels {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: minmax(360px, auto) minmax(360px, auto);
@@ -796,7 +797,6 @@ body[data-active-view="overview"] .header-avatar {
   .dashboard-hero h2 { font-size: 34px; }
   .dashboard-hero-copy > p { max-width: 280px; font-size: 13px; }
   .dashboard-tagline { top: auto; right: 20px; bottom: 18px; font-size: 8px; }
-  .dashboard-skyline { height: 58%; }
   #overview-charts.dashboard-panels { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
   #overview-charts.dashboard-panels > :is(.performance-panel, .status-panel, .activity-panel) { grid-column: 1; min-height: 360px; }
   #overview-charts.dashboard-panels .activity-panel { min-height: 420px; }
@@ -814,7 +814,6 @@ body[data-active-view="overview"] .header-avatar {
   .dashboard-greeting { font-size: 10px; padding: 6px 9px; }
   .dashboard-tagline { right: 14px; bottom: 12px; gap: 4px; font-size: 6px; letter-spacing: 0.1em; }
   .dashboard-tagline svg { width: 13px; height: 13px; }
-  .dashboard-skyline { height: 50%; }
   #metrics.dashboard-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   #metrics.dashboard-kpis .metric { min-height: 132px; max-height: 132px; padding: 12px; }
   .dashboard-kpi-icon { width: 36px; height: 36px; }
@@ -832,8 +831,7 @@ body[data-active-view="overview"] .header-avatar {
   .overview-detail-vehicle,
   .health-ring-bar,
   .dashboard-hero,
-  .dashboard-hero-scene,
-  .dashboard-skyline {
+  .dashboard-hero-scene {
     transition: none;
     animation: none;
   }

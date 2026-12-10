@@ -78,14 +78,6 @@ import './service.js';
 import './calendar.js';
 import './app.js';
 
-const overviewAssets = {
-  skyline: new URL('./images/skyline.png', import.meta.url).href
-};
-
-document.querySelectorAll('[data-overview-asset]').forEach(image => {
-  image.src = overviewAssets[image.dataset.overviewAsset];
-});
-
 const icons = {
   Activity,
   ArrowUpRight,
