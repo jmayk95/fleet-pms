@@ -882,6 +882,32 @@ body[data-active-view="overview"] .header-avatar {
   max-width: 42%;
 }
 
+/* Give the R280 and D400 their own skyline backdrop, directly behind the bikes. */
+.dashboard-hero-bikes::before {
+  position: absolute;
+  z-index: 0;
+  inset: 8% -2% 3% 0;
+  content: '';
+  border-radius: 18px;
+  background-image:
+    linear-gradient(to top, color-mix(in srgb, var(--bg) 16%, transparent), transparent 72%),
+    url('./assets/skyline.svg');
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-size: 100% 100%, 100% 100%;
+  opacity: 0.46;
+  pointer-events: none;
+}
+:root[data-theme="dark"] .dashboard-hero-bikes::before {
+  opacity: 0.34;
+  filter: saturate(0.82) brightness(0.78);
+}
+:root[data-theme="light"] .dashboard-hero-bikes::before {
+  opacity: 0.52;
+  filter: saturate(0.7) brightness(1.08);
+}
+.dashboard-hero-bikes .dashboard-bike { z-index: 1; }
+
 .dashboard-hero-bikes {
   position: relative;
   z-index: 2;
