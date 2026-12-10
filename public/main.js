@@ -69,6 +69,7 @@ import {
   Zap,
   createIcons
 } from 'lucide';
+import './overview-redesign.css';
 import './fleet-utils.js';
 import './sidebar.js';
 import './overview.js';
@@ -76,6 +77,18 @@ import './vehicles.js';
 import './service.js';
 import './calendar.js';
 import './app.js';
+
+const overviewAssets = {
+  skyline: new URL('./images/skyline.svg', import.meta.url).href,
+  'r280-blue': new URL('./images/r280-blue-profile.webp', import.meta.url).href,
+  'r280-red': new URL('./images/r280-red-profile.webp', import.meta.url).href,
+  'd400-black': new URL('./images/d400-black-profile.webp', import.meta.url).href,
+  'd400-white': new URL('./images/d400-white-profile.webp', import.meta.url).href
+};
+
+document.querySelectorAll('[data-overview-asset]').forEach(image => {
+  image.src = overviewAssets[image.dataset.overviewAsset];
+});
 
 const icons = {
   Activity,

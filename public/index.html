@@ -18,7 +18,6 @@
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="sidebar.css" />
   <link rel="stylesheet" href="overview.css" />
-  <link rel="stylesheet" href="overview-redesign.css?v=20261210" />
   <link rel="stylesheet" href="vehicles.css" />
   <link rel="stylesheet" href="service.css" />
   <link rel="stylesheet" href="calendar.css" />
@@ -291,10 +290,10 @@
 
         <section class="dashboard-hero" id="dashboard-hero" aria-labelledby="dashboard-title" hidden>
           <div class="dashboard-hero-scene dashboard-hero-scene-dark" aria-hidden="true">
-            <img class="dashboard-skyline" src="images/skyline.svg?v=20261210" alt="" />
+            <img class="dashboard-skyline" data-overview-asset="skyline" alt="" />
           </div>
           <div class="dashboard-hero-scene dashboard-hero-scene-light" aria-hidden="true">
-            <img class="dashboard-skyline" src="images/skyline.svg?v=20261210" alt="" />
+            <img class="dashboard-skyline" data-overview-asset="skyline" alt="" />
           </div>
           <div class="dashboard-hero-copy">
             <span class="dashboard-greeting" id="dashboard-greeting">Good Afternoon 👋</span>
@@ -303,10 +302,10 @@
           </div>
           <div class="dashboard-tagline"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 4c-8.5 0-14 3.8-14 10a6 6 0 0 0 6 6c6.2 0 8-7.5 8-16Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 21c2.4-5.3 6.5-8.7 12-11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>SMARTER FLEET. GREENER TOMORROW.</span></div>
           <div class="bike-wrap" aria-hidden="true">
-            <img class="dashboard-bike dashboard-r280 dashboard-r280-light" src="images/r280-blue-profile.webp?v=20261210" alt="" />
-            <img class="dashboard-bike dashboard-r280 dashboard-r280-dark" src="images/r280-red-profile.webp?v=20261210" alt="" />
-            <img class="dashboard-bike dashboard-bike-dark" src="images/d400-black-profile.webp?v=20261210" alt="" />
-            <img class="dashboard-bike dashboard-bike-light" src="images/d400-white-profile.webp?v=20261210" alt="" />
+            <img class="dashboard-bike dashboard-r280 dashboard-r280-light" data-overview-asset="r280-blue" alt="" />
+            <img class="dashboard-bike dashboard-r280 dashboard-r280-dark" data-overview-asset="r280-red" alt="" />
+            <img class="dashboard-bike dashboard-bike-dark" data-overview-asset="d400-black" alt="" />
+            <img class="dashboard-bike dashboard-bike-light" data-overview-asset="d400-white" alt="" />
             <span class="headlight-glow"></span>
             <span class="dashboard-ground-shadow"></span>
           </div>
@@ -1608,6 +1607,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="./main.js?v=20261210"></script>
+  <script type="module" src="./main.js"></script>
 </body>
 </html>
