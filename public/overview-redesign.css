@@ -1021,13 +1021,13 @@ body[data-active-view="overview"] .header-avatar {
 .dashboard-bike figcaption { display: none !important; }
 .dashboard-bike {
   opacity: 0;
-  animation: fleet-bike-enter 1.15s cubic-bezier(.18,.78,.22,1) forwards;
+  animation: fleet-bike-enter 2.35s cubic-bezier(.16,.72,.18,1) forwards;
   will-change: transform, opacity;
 }
-.dashboard-bike-r280 { animation-delay: .18s; }
-.dashboard-bike-d400 { animation-delay: .42s; }
+ .dashboard-bike-r280 { animation-delay: .25s; }
+ .dashboard-bike-d400 { animation-delay: .65s; }
 @keyframes fleet-bike-enter {
-  from { opacity: 0; transform: translateX(-115vw); }
+  from { opacity: 0; transform: translateX(115vw); }
   72% { opacity: 1; }
   to { opacity: 1; transform: translateX(0); }
 }
@@ -1039,3 +1039,12 @@ body[data-active-view="overview"] .header-avatar {
     will-change: auto;
   }
 }
+
+
+/* Slightly tighten the vertical rhythm and recent-activity typography. */
+#metrics.dashboard-kpis { margin-top: -12px; }
+#overview-charts.dashboard-panels { margin-top: -6px; }
+#overview-charts.dashboard-panels .activity-customer { font-size: 14px; }
+#overview-charts.dashboard-panels .activity-plate { font-size: 12px; }
+#overview-charts.dashboard-panels .activity-desc,
+#overview-charts.dashboard-panels .activity-when { font-size: 12px; }
