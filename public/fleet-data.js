@@ -60,7 +60,7 @@ export function getServiceStatus(vehicle, logic = 'both', now = new Date()) {
   );
   const bucket = complete ? 'complete'
     : overdue ? 'overdue'
-      : hasDays && parsedDays >= 0 && parsedDays <= 15 ? 'due-soon' : 'on-track';
+      : dueSoon ? 'due-soon' : 'on-track';
   const overviewOverdue = !overviewComplete && (
     logic === 'days' ? hasDays && parsedDays < 0
       : logic === 'km' ? hasKm && km < 0

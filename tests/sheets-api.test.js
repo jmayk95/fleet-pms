@@ -57,3 +57,44 @@ test('GET requests can be cancelled by the caller', async () => {
     globalThis.fetch = previousFetch;
   }
 });
+
+
+test('POST mutations are not retried after a network failure', async () => {
+  const previousFetch = globalThis.fetch;
+  let attempts = 0;
+  globalThis.fetch = async () => {
+    attempts += 1;
+    throw new TypeError('Network unavailable');
+  };
+
+  try {
+    await assert.rejects(createApi().sheetsPost('updateVehicle', { id: 'v-1' }), {
+      message: 'Network unavailable'
+    });
+    assert.equal(attempts, 1);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test('POST payload cannot override the action or session token', async () => {
+  const previousFetch = globalThis.fetch;
+  let requestBody;
+  globalThis.fetch = async (_url, options) => {
+    requestBody = JSON.parse(options.body);
+    return { ok: true, json: async () => ({ ok: true }) };
+  };
+
+  try {
+    await createApi().sheetsPost('updateVehicle', {
+      id: 'v-1',
+      action: 'deleteAll',
+      sessionToken: 'attacker-controlled'
+    });
+    assert.equal(requestBody.action, 'updateVehicle');
+    assert.equal(requestBody.sessionToken, 'test-token');
+    assert.equal(requestBody.id, 'v-1');
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});

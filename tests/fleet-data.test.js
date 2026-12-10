@@ -35,7 +35,7 @@ test('service status is cached and invalidated when its inputs change', () => {
     dueDate: '2026-03-01'
   }, 'km', today);
   assert.equal(mileageSoon.dueSoon, true);
-  assert.equal(mileageSoon.bucket, 'on-track');
+  assert.equal(mileageSoon.bucket, 'due-soon');
   assert.equal(mileageSoon.overviewBucket, 'due-soon');
 
   const missingDate = getServiceStatus({

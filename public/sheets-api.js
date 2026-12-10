@@ -95,8 +95,8 @@ export function createSheetsApi({
       const response = await fetchWithRetry(url, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action, sessionToken: token, ...payload })
-      }, { action });
+        body: JSON.stringify({ ...payload, action, sessionToken: token })
+      }, { action, retries: 0 });
       if (!response.ok) throw new Error(`POST ${action} failed: ${response.status}`);
       const json = await response.json();
       if (!json.ok) {
