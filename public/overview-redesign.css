@@ -1015,3 +1015,27 @@ body[data-active-view="overview"] .header-avatar {
   .dashboard-bike::after { bottom: 37%; }
   .dashboard-bike figcaption { font-size: 8px; padding: 3px 7px; }
 }
+
+
+/* Motorcycle entrance animation and clean image-only presentation. */
+.dashboard-bike figcaption { display: none !important; }
+.dashboard-bike {
+  opacity: 0;
+  animation: fleet-bike-enter 1.15s cubic-bezier(.18,.78,.22,1) forwards;
+  will-change: transform, opacity;
+}
+.dashboard-bike-r280 { animation-delay: .18s; }
+.dashboard-bike-d400 { animation-delay: .42s; }
+@keyframes fleet-bike-enter {
+  from { opacity: 0; transform: translateX(-115vw); }
+  72% { opacity: 1; }
+  to { opacity: 1; transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-bike {
+    opacity: 1;
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+}
