@@ -915,12 +915,18 @@ body[data-active-view="overview"] .header-avatar {
   height: 218px;
   object-fit: contain;
   object-position: center bottom;
+  transform: scaleX(-1);
   filter: drop-shadow(0 13px 15px rgba(0, 0, 0, 0.24));
   transition: transform 260ms ease, filter 260ms ease;
 }
 
+/* Dark theme uses the red R280 and black D400; light theme uses white R280 and blue D400. */
+.dashboard-bike .bike-image-light { display: none; }
+:root[data-theme="light"] .dashboard-bike .bike-image-dark { display: none; }
+:root[data-theme="light"] .dashboard-bike .bike-image-light { display: block; }
+
 .dashboard-bike:hover img {
-  transform: translateY(-5px) scale(1.035);
+  transform: translateY(-5px) scaleX(-1) scale(1.035);
   filter: drop-shadow(0 17px 18px rgba(0, 0, 0, 0.3));
 }
 
