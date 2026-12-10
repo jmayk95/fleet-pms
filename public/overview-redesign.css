@@ -192,10 +192,10 @@ body[data-active-view="overview"] .header-profile {
   position: absolute;
   inset: 0;
   content: '';
-  background-image: url('./assets/skyline.svg');
+  background-image: url('./images/skyline.png');
   background-position: center bottom;
   background-repeat: no-repeat;
-  background-size: 100% 88%;
+  background-size: 100% 100%;
   opacity: 0.55;
 }
 .dashboard-hero-scene-dark::before {
@@ -788,7 +788,7 @@ body[data-active-view="overview"] .header-avatar {
   body[data-active-view="overview"] .header-profile { margin: 0; padding: 3px; }
   body[data-active-view="overview"] .header-profile-text,
   body[data-active-view="overview"] .header-logout-btn { display: none; }
-  .dashboard-hero { min-height: 224px; padding: 22px; }
+  .dashboard-hero { min-height: 280px; padding: 22px; }
   .dashboard-hero-copy { max-width: 62%; }
   .dashboard-hero h2 { font-size: 34px; }
   .dashboard-hero-copy > p { max-width: 280px; font-size: 13px; }
@@ -803,7 +803,7 @@ body[data-active-view="overview"] .header-avatar {
   body[data-active-view="overview"] .page-heading-actions { gap: 6px; }
   body[data-active-view="overview"] .theme-toggle { min-width: 42px; width: 42px; padding: 0; }
   body[data-active-view="overview"] .theme-toggle-label { display: none; }
-  .dashboard-hero { min-height: 202px; padding: 17px; }
+  .dashboard-hero { min-height: 248px; padding: 17px; }
   .dashboard-hero-copy { max-width: 75%; }
   .dashboard-hero h2 { font-size: 27px; letter-spacing: -1px; }
   .dashboard-hero-copy > p { max-width: 190px; font-size: 11px; }
@@ -854,13 +854,13 @@ body[data-active-view="overview"] .header-avatar {
 
 /* Feature the two electric motorcycle models in front of the skyline. */
 .dashboard-hero {
-  min-height: 286px;
+  min-height: 340px;
   overflow: hidden;
   margin-bottom: -34px;
 }
 
 .dashboard-hero-scene::before {
-  background-image: url('./assets/skyline.svg');
+  background-image: url('./images/skyline.png');
   background-position: center bottom;
   background-repeat: no-repeat;
   background-size: 100% 100%;
@@ -884,27 +884,8 @@ body[data-active-view="overview"] .header-avatar {
 
 /* Give the R280 and D400 their own skyline backdrop, directly behind the bikes. */
 .dashboard-hero-bikes::before {
-  position: absolute;
-  z-index: 0;
-  inset: 8% -2% 3% 0;
-  content: '';
-  border-radius: 18px;
-  background-image:
-    linear-gradient(to top, color-mix(in srgb, var(--bg) 16%, transparent), transparent 72%),
-    url('./images/skyline.png');
-  background-position: center bottom;
-  background-repeat: no-repeat;
-  background-size: 100% 100%, 100% 100%;
-  opacity: 0.46;
-  pointer-events: none;
-}
-:root[data-theme="dark"] .dashboard-hero-bikes::before {
-  opacity: 0.34;
-  filter: saturate(0.82) brightness(0.78);
-}
-:root[data-theme="light"] .dashboard-hero-bikes::before {
-  opacity: 0.52;
-  filter: saturate(0.7) brightness(1.08);
+  content: none;
+  background: none;
 }
 .dashboard-hero-bikes .dashboard-bike { z-index: 1; }
 
@@ -936,10 +917,10 @@ body[data-active-view="overview"] .header-avatar {
 }
 
 /* R280 takes the first (left) position; the larger D400 sits on the right. */
-.dashboard-bike-r280 { order: 1; flex: 0.68 1 0; max-width: 205px; min-height: 170px; }
-.dashboard-bike-d400 { order: 2; flex: 1.32 1 0; max-width: 390px; min-height: 250px; }
-.dashboard-bike-r280 img { height: 158px; }
-.dashboard-bike-d400 img { height: 276px; }
+.dashboard-bike-r280 { order: 1; flex: 0.55 1 0; max-width: 175px; min-height: 150px; }
+.dashboard-bike-d400 { order: 2; flex: 1.55 1 0; max-width: 460px; min-height: 300px; }
+.dashboard-bike-r280 img { height: 140px; }
+.dashboard-bike-d400 img { height: 326px; }
 
 /* Subtle headlamp beam on both bikes in dark mode only. The bikes face left. */
 .dashboard-bike::after {
@@ -1011,10 +992,10 @@ body[data-active-view="overview"] .header-avatar {
   .dashboard-hero-bikes { flex-basis: 60%; gap: 2px; margin-right: -8px; }
   .dashboard-bike { min-height: 180px; }
   .dashboard-bike img { height: 176px; }
-  .dashboard-bike-r280 { min-height: 140px; }
-  .dashboard-bike-r280 img { height: 132px; }
-  .dashboard-bike-d400 { min-height: 215px; }
-  .dashboard-bike-d400 img { height: 214px; }
+  .dashboard-bike-r280 { min-height: 118px; }
+  .dashboard-bike-r280 img { height: 112px; }
+  .dashboard-bike-d400 { min-height: 250px; }
+  .dashboard-bike-d400 img { height: 246px; }
   .dashboard-bike figcaption { bottom: 0; padding: 4px 9px; font-size: 9px; }
 }
 
@@ -1027,10 +1008,10 @@ body[data-active-view="overview"] .header-avatar {
   .dashboard-hero-bikes { flex-basis: 61%; gap: 0; margin: 16px -10px -10px 0; }
   .dashboard-bike { min-height: 150px; }
   .dashboard-bike img { height: 148px; }
-  .dashboard-bike-r280 { min-height: 112px; }
-  .dashboard-bike-r280 img { height: 104px; }
-  .dashboard-bike-d400 { min-height: 178px; }
-  .dashboard-bike-d400 img { height: 182px; }
+  .dashboard-bike-r280 { min-height: 96px; }
+  .dashboard-bike-r280 img { height: 90px; }
+  .dashboard-bike-d400 { min-height: 210px; }
+  .dashboard-bike-d400 img { height: 214px; }
   .dashboard-bike::after { bottom: 37%; }
   .dashboard-bike figcaption { font-size: 8px; padding: 3px 7px; }
 }
