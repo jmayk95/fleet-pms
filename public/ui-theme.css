@@ -1075,3 +1075,66 @@ body[data-active-view="overview"] #main-content .page-wrap::before {
     backdrop-filter: none !important;
   }
 }
+
+/* ============================================================
+   FLAT APPLICATION UI — keep the glass treatment only on
+   Overview analytics cards and charts.
+   ============================================================ */
+.app-shell .sidebar {
+  background: var(--sidebar-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: var(--sidebar-shell-shadow) !important;
+}
+.app-shell .sidebar .nav-link:hover {
+  background: var(--sidebar-bg-2) !important;
+  box-shadow: none !important;
+}
+.app-shell :is(.fleet-section, .service-section, .calendar-section, .settings-panel, .settings-tabs, .help-panel, .data-error, .network-status, .fleet-loading, .section-load-status, .table-scroll, .service-table-scroll, .access-table-wrap, .jo-table-wrapper, .calendar-wrapper, .advanced-filters, .filter-panel, .bulk-action-bar, .drawer-hero, .drawer-kv, .drawer-card, .drawer-section, .service-history-card, .service-history-entry, .activity-entry, .checklist-task, .empty-state, .empty-state-card, .calendar-day, .calendar-event) {
+  background: var(--panel) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: var(--elev-1) !important;
+}
+.app-shell :is(.table-toolbar, .table-footer, .live-clock, .header-profile, .search-box, .filter-tabs, .calendar-toolbar, .alerts-popover, .dropdown-menu, .context-menu, .vehicle-drawer, .service-history-drawer, dialog) {
+  background: var(--panel) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: var(--elev-2) !important;
+}
+.app-shell :is(.button, .icon-button, .alerts-button, .theme-toggle, .filter-tab, .settings-tab, .density-switch button, .table-toolbar button, .calendar-toolbar button) {
+  background: var(--panel-2) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+.app-shell input:not([type="checkbox"]):not([type="radio"]),
+.app-shell select,
+.app-shell textarea {
+  background: var(--panel) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.app-shell :is(.table-scroll, .service-table-scroll, .access-table-wrap, .jo-table-wrapper) {
+  border: 1px solid var(--border) !important;
+}
+.app-shell :is(.table-scroll, .service-table-scroll, .access-table-wrap, .jo-table-wrapper) :is(th, td) {
+  background: var(--panel) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.app-shell :is(.table-scroll, .service-table-scroll, .access-table-wrap, .jo-table-wrapper) tbody tr,
+.app-shell :is(.table-scroll, .service-table-scroll, .access-table-wrap, .jo-table-wrapper) tbody tr:nth-child(even) {
+  background: var(--panel) !important;
+}
+.app-shell :is(.table-scroll, .service-table-scroll, .access-table-wrap, .jo-table-wrapper) tbody tr:hover {
+  background: var(--panel-2) !important;
+}
+.app-shell :is(.vehicle-drawer, .service-history-drawer, dialog, .alerts-popover, .dropdown-menu, .context-menu) {
+  border-color: var(--border-strong) !important;
+  background: var(--panel) !important;
+}
+.app-shell :is(.drawer-hero, .drawer-kv, .drawer-card, .drawer-section, .service-history-card, .service-history-entry, .activity-entry, .checklist-task, .empty-state, .empty-state-card, .calendar-day, .calendar-event, .filter-panel, .advanced-filters, .bulk-action-bar) {
+  border-color: var(--border) !important;
+  background: var(--panel-2) !important;
+}
