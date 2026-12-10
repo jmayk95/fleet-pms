@@ -1,11 +1,14 @@
 /* Fleet Dashboard: overview-only layout and glass surfaces */
 :root {
-  --dash-blue: #3b82f6;
+  --nrd-red: rgb(228, 41, 38);
+  --nrd-orange: rgb(243, 128, 32);
+  --nrd-blue: rgb(0, 132, 201);
+  --dash-blue: var(--nrd-blue);
   --dash-blue-bright: #60a5fa;
-  --dash-violet: #7c3aed;
+  --dash-violet: var(--nrd-red);
   --dash-green: #10b981;
-  --dash-amber: #f59e0b;
-  --dash-red: #ef4444;
+  --dash-amber: var(--nrd-orange);
+  --dash-red: var(--nrd-red);
   --dash-teal: #06b6d4;
   --dash-white: #ffffff;
   --dash-white-strong: rgba(255, 255, 255, 0.95);
@@ -57,10 +60,10 @@
   --hero-streak: #dbeafe;
   --bike-shadow-dark: drop-shadow(0 0 13px rgba(59, 130, 246, 0.32)) drop-shadow(0 0 28px rgba(96, 165, 250, 0.18)) drop-shadow(0 16px 24px rgba(0, 0, 0, 0.28));
   --bike-shadow-base: drop-shadow(0 0 14px rgba(59, 130, 246, 0.38)) drop-shadow(0 15px 25px rgba(0, 0, 0, 0.3));
-  --metric-total-light: #8b5cf6;
-  --metric-total-base: #5b4bdb;
-  --metric-total-dark: #3730a3;
-  --metric-total-glow: rgba(91, 75, 219, 0.36);
+  --metric-total-light: var(--nrd-orange);
+  --metric-total-base: var(--nrd-red);
+  --metric-total-dark: var(--nrd-blue);
+  --metric-total-glow: rgba(228, 41, 38, 0.36);
   --metric-active-light: #4ade80;
   --metric-active-base: #16a34a;
   --metric-active-dark: #166534;
@@ -94,11 +97,11 @@
   --status-active: #28c77b;
   --status-hold: #ff9f1c;
   --status-retired: #06b6d4;
-  --bike-tilt: 5deg;
-  --hl-x: 19%;
-  --hl-y: 46%;
+  --bike-tilt: 6deg;
+  --hl-x: 24%;
+  --hl-y: 44%;
   --hl-size: 64px;
-  --hl-opacity: 0.3;
+  --hl-opacity: 0.2;
 }
 
 :root[data-theme="light"] {
@@ -121,7 +124,7 @@ body[data-active-view="overview"] #main-content .page-wrap {
   font-family: Inter, system-ui, sans-serif;
   background:
     radial-gradient(ellipse at 12% 8%, color-mix(in srgb, var(--tone-blue) 11%, transparent), transparent 36%),
-    radial-gradient(ellipse at 88% 18%, color-mix(in srgb, var(--tone-violet) 9%, transparent), transparent 34%),
+    radial-gradient(ellipse at 88% 18%, color-mix(in srgb, var(--dash-violet) 9%, transparent), transparent 34%),
     linear-gradient(135deg, var(--dash-page-start), color-mix(in srgb, var(--dash-page-start) 88%, var(--primary)) 54%, var(--dash-page-end));
 }
 
@@ -209,7 +212,7 @@ body[data-active-view="overview"] .header-profile {
   width: 100%;
   height: 80%;
   object-fit: fill;
-  opacity: 0.35;
+  opacity: 0.25;
   pointer-events: none;
 }
 .dashboard-hero-scene-dark,
@@ -386,6 +389,7 @@ body[data-active-view="overview"] .header-profile {
   inset: 0 0 42%;
   content: '';
   background: linear-gradient(165deg, var(--dash-gloss), var(--dash-gloss-soft) 54%, transparent);
+  opacity: 0.2;
   pointer-events: none;
 }
 #metrics.dashboard-kpis .metric-total {
@@ -639,9 +643,9 @@ body[data-active-view="overview"] .header-profile {
 #overview-charts.dashboard-panels .activity-dot.tone-blue { --activity-glow-color: var(--chart-vivid-blue); background: var(--chart-vivid-blue); }
 #overview-charts.dashboard-panels .activity-dot.tone-violet { --activity-glow-color: var(--dash-violet); background: var(--dash-violet); }
 #overview-charts.dashboard-panels .activity-main-single { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
-#overview-charts.dashboard-panels .activity-customer { overflow: hidden; color: var(--text); font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-#overview-charts.dashboard-panels .activity-plate { overflow: hidden; color: var(--text-soft); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-#overview-charts.dashboard-panels .activity-desc, #overview-charts.dashboard-panels .activity-when { color: var(--muted); font-size: 14px; }
+#overview-charts.dashboard-panels .activity-customer { overflow: hidden; color: var(--text); font-size: 17px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+#overview-charts.dashboard-panels .activity-plate { overflow: hidden; color: var(--text-soft); font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+#overview-charts.dashboard-panels .activity-desc, #overview-charts.dashboard-panels .activity-when { color: var(--muted); font-size: 15px; }
 #overview-charts.dashboard-panels .activity-when { white-space: nowrap; }
 
 /* Customer tab: compact summary tiles and mini-cards, not a long list */
