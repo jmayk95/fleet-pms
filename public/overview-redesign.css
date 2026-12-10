@@ -909,6 +909,34 @@ body[data-active-view="overview"] .header-avatar {
   margin: 0;
 }
 
+/* R280 takes the first (left) position; the larger D400 sits on the right. */
+.dashboard-bike-r280 { order: 1; flex: 0.82 1 0; max-width: 250px; min-height: 190px; }
+.dashboard-bike-d400 { order: 2; flex: 1.18 1 0; max-width: 340px; min-height: 230px; }
+.dashboard-bike-r280 img { height: 190px; }
+.dashboard-bike-d400 img { height: 246px; }
+
+/* Subtle headlamp beam on both bikes in dark mode only. The bikes face left. */
+.dashboard-bike::after {
+  position: absolute;
+  z-index: 2;
+  left: 12%;
+  bottom: 37%;
+  width: 20px;
+  height: 12px;
+  content: '';
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 250, 205, 0.98) 0%, rgba(255, 239, 153, 0.72) 28%, rgba(255, 224, 120, 0.22) 58%, transparent 78%);
+  filter: blur(1.5px);
+}
+:root[data-theme="dark"] .dashboard-bike::after {
+  opacity: 1;
+  box-shadow: 0 0 9px 3px rgba(255, 235, 150, 0.38), -9px 0 18px 5px rgba(255, 224, 135, 0.14);
+}
+.dashboard-bike-d400::after { left: 11%; bottom: 39%; width: 24px; height: 14px; }
+.dashboard-bike-r280::after { left: 13%; bottom: 36%; width: 17px; height: 10px; }
+
 .dashboard-bike img {
   display: block;
   width: 100%;
@@ -957,6 +985,10 @@ body[data-active-view="overview"] .header-avatar {
   .dashboard-hero-bikes { flex-basis: 60%; gap: 2px; margin-right: -8px; }
   .dashboard-bike { min-height: 180px; }
   .dashboard-bike img { height: 176px; }
+  .dashboard-bike-r280 { min-height: 160px; }
+  .dashboard-bike-r280 img { height: 158px; }
+  .dashboard-bike-d400 { min-height: 195px; }
+  .dashboard-bike-d400 img { height: 195px; }
   .dashboard-bike figcaption { bottom: 0; padding: 4px 9px; font-size: 9px; }
 }
 
@@ -969,5 +1001,10 @@ body[data-active-view="overview"] .header-avatar {
   .dashboard-hero-bikes { flex-basis: 61%; gap: 0; margin: 16px -10px -10px 0; }
   .dashboard-bike { min-height: 150px; }
   .dashboard-bike img { height: 148px; }
+  .dashboard-bike-r280 { min-height: 125px; }
+  .dashboard-bike-r280 img { height: 122px; }
+  .dashboard-bike-d400 { min-height: 160px; }
+  .dashboard-bike-d400 img { height: 164px; }
+  .dashboard-bike::after { bottom: 37%; }
   .dashboard-bike figcaption { font-size: 8px; padding: 3px 7px; }
 }
