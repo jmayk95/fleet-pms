@@ -2909,7 +2909,7 @@ function openActivityDialog() {
   activityDialog.showModal();
   if (window.lucide) window.lucide.createIcons();
 }
-document.querySelector('#activity-jump').addEventListener('click', openActivityDialog);
+// The redesigned overview uses #activity-view-all; the legacy #activity-jump control no longer exists.
 document.querySelector('#activity-view-all')?.addEventListener('click', openActivityDialog);
 document.querySelector('.activity-close').addEventListener('click', () => activityDialog.close());
 activityDialog.addEventListener('click', e => { if (e.target === activityDialog) activityDialog.close(); });
