@@ -1343,3 +1343,72 @@ body[data-active-view="overview"] #dashboard-hero {
 :root[data-theme="light"] .dashboard-bike .bike-image-light {
   display: block !important;
 }
+
+
+/* Operational alerts float above Vehicles, Service Schedule, and all other views. */
+body:not(.login-screen) .page-heading,
+body:not(.login-screen) .page-heading-actions,
+body:not(.login-screen) .alerts-control {
+  position: relative;
+  z-index: 20000 !important;
+}
+body:not(.login-screen) .alerts-control {
+  isolation: isolate;
+}
+body:not(.login-screen) #alerts-popover,
+body:not(.login-screen) .alerts-popover {
+  position: absolute !important;
+  z-index: 20001 !important;
+  top: calc(100% + 12px);
+  right: 0;
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(72vh, 620px);
+  padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, var(--primary));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  box-shadow: 0 22px 58px rgba(4, 12, 28, 0.32), 0 5px 16px rgba(4, 12, 28, 0.16);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  overflow-y: auto;
+}
+body:not(.login-screen) .operational-alert-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+body:not(.login-screen) .operational-alert-item {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--panel-2);
+  box-shadow: 0 4px 12px rgba(4, 12, 28, 0.08);
+}
+
+/* View All activity drawer is a service-schedule history, not the general audit feed. */
+#activity-drawer-list .activity-entry {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 12px;
+  padding: 13px 4px;
+  border-bottom: 1px solid var(--border);
+}
+#activity-drawer-list .activity-copy { min-width: 0; }
+#activity-drawer-list .activity-event {
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+#activity-drawer-list .activity-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+#activity-drawer-list .activity-meta time { margin-left: auto; }
