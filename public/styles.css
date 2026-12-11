@@ -2085,3 +2085,114 @@ dialog.dialog-job-order[open] {
     max-height: none;
   }
 }
+
+/* Vehicle profile drawer: improve contrast and separation in dark mode. */
+:root[data-theme="dark"] .vehicle-drawer {
+  color: var(--text);
+  background: #111b2a;
+  border-left: 1px solid #34445b;
+  box-shadow: -24px 0 64px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(148, 172, 210, 0.08);
+}
+:root[data-theme="dark"] .vehicle-drawer-header {
+  background:
+    linear-gradient(125deg, rgba(80, 112, 190, 0.24), rgba(21, 34, 54, 0.96) 58%),
+    #172438;
+  border-bottom-color: #34445b;
+}
+:root[data-theme="dark"] .vehicle-drawer-header::before {
+  background: linear-gradient(90deg, #8ca7ff, #4c91d9 55%, #e58d52);
+}
+:root[data-theme="dark"] .vehicle-drawer-kicker {
+  color: #a9bdff;
+}
+:root[data-theme="dark"] .vehicle-drawer-header h2 {
+  color: #f4f7ff;
+}
+:root[data-theme="dark"] .vehicle-drawer-header .icon-button {
+  color: #e5edff;
+  background: #263750;
+  border: 1px solid #465a76;
+}
+:root[data-theme="dark"] .vehicle-drawer-header .icon-button:hover {
+  background: #344966;
+}
+:root[data-theme="dark"] .vehicle-drawer-body {
+  background: #111b2a;
+}
+:root[data-theme="dark"] .drawer-section-title {
+  color: #c1cde0;
+  border-bottom-color: #34445b;
+}
+:root[data-theme="dark"] .drawer-hero {
+  background:
+    radial-gradient(circle at 85% 10%, rgba(229, 145, 76, 0.14), transparent 55%),
+    radial-gradient(circle at 10% 90%, rgba(92, 139, 224, 0.22), transparent 60%),
+    #1b2a40;
+  border-color: #425a7b;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.2), inset 0 1px rgba(255, 255, 255, 0.05);
+}
+:root[data-theme="dark"] .drawer-hero-info strong {
+  color: #f2f6ff;
+}
+:root[data-theme="dark"] .drawer-hero-info span {
+  color: #b1bfd3;
+}
+:root[data-theme="dark"] .drawer-hero .status-chip {
+  --chip-bg: #263750;
+  --chip-bd: #4a607e;
+}
+:root[data-theme="dark"] .drawer-hero .status-active {
+  --chip-fg: #82e2b2;
+  --chip-bg: #173b35;
+  --chip-bd: #2e705d;
+}
+:root[data-theme="dark"] .drawer-hero .status-hold {
+  --chip-fg: #ff9b9b;
+  --chip-bg: #482a35;
+  --chip-bd: #814455;
+}
+:root[data-theme="dark"] .drawer-hero .status-due {
+  --chip-fg: #ffc27d;
+  --chip-bg: #49351f;
+  --chip-bd: #866039;
+}
+:root[data-theme="dark"] .drawer-hero .status-retired {
+  --chip-fg: #c1cde0;
+  --chip-bg: #2a3547;
+  --chip-bd: #53647c;
+}
+:root[data-theme="dark"] .drawer-fields {
+  background: #18263a;
+  border-color: #3a4d68;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+}
+:root[data-theme="dark"] .drawer-row {
+  background: #18263a;
+}
+:root[data-theme="dark"] .drawer-row + .drawer-row {
+  border-top-color: #34465f;
+}
+:root[data-theme="dark"] .drawer-row-label {
+  color: #aebbd0;
+}
+:root[data-theme="dark"] .drawer-row-value {
+  color: #edf3ff;
+}
+:root[data-theme="dark"] .drawer-row.has-copy .drawer-row-value {
+  color: #a9bdff;
+}
+:root[data-theme="dark"] .drawer-copy-btn {
+  color: #aebbd0;
+}
+:root[data-theme="dark"] .drawer-copy-btn:hover {
+  color: #dce6ff;
+  background: #2b3d56;
+  border-color: #526782;
+}
+:root[data-theme="dark"] .vehicle-drawer-footer {
+  background: #152237;
+  border-top: 1px solid #34445b;
+}
+:root[data-theme="dark"] .vehicle-drawer-backdrop {
+  background: rgba(1, 5, 12, 0.68);
+}
