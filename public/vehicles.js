@@ -406,27 +406,53 @@ function vehicleRow(v) {
   }
 
   /* ---------- FOCUS (from alerts popover) ---------- */
+  let alertHighlightTimer = null;
+
   function focusVehicle(vehicleId) {
+    const targetId = String(vehicleId ?? '');
+    if (!targetId) return;
+
+    // Clear any previous alert highlight before focusing the next vehicle.
+    if (alertHighlightTimer) {
+      clearTimeout(alertHighlightTimer);
+      alertHighlightTimer = null;
+    }
+    document.querySelectorAll('#vehicle-rows tr.alert-target-highlight')
+      .forEach(row => row.classList.remove('alert-target-highlight'));
+
+    // Clear table filters so the alerted vehicle can always be located.
     searchTerm = '';
     advancedFilters = { model: '', customer: '', depot: '', fleetStatus: '', pmStatus: '' };
     const input = document.querySelector('#vehicle-search');
     if (input) input.value = '';
-    currentPage = 0;
-    render();
-    const targetIndex = (deps.getFilteredVehicles() || []).findIndex(vehicle => vehicle.id === vehicleId);
-    if (targetIndex >= 0 && Math.floor(targetIndex / PAGE_SIZE) !== currentPage) {
-      currentPage = Math.floor(targetIndex / PAGE_SIZE);
-      render();
+
+    const targetIndex = (deps.getVehicles() || []).findIndex(vehicle =>
+      String(vehicle.id ?? '') === targetId
+    );
+    if (targetIndex < 0) {
+      deps.toast('Vehicle could not be found in the fleet table.');
+      return;
     }
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        const targetRow = [...document.querySelectorAll('#vehicle-rows tr[data-id]')].find(r => r.dataset.id === vehicleId);
-        if (!targetRow) { deps.toast('Vehicle not visible in this view.'); return; }
-        targetRow.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
-        targetRow.classList.add('alert-target-highlight');
-        setTimeout(() => targetRow.classList.remove('alert-target-highlight'), 3000);
-      }, 60);
-    });
+
+    currentPage = Math.floor(targetIndex / PAGE_SIZE);
+    render();
+
+    // Wait until the Vehicles view and its table rows have been painted.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const targetRow = [...document.querySelectorAll('#vehicle-rows tr[data-id]')]
+        .find(row => String(row.dataset.id ?? '') === targetId);
+      if (!targetRow) {
+        deps.toast('Vehicle is not visible in the fleet table.');
+        return;
+      }
+
+      targetRow.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+      targetRow.classList.add('alert-target-highlight');
+      alertHighlightTimer = setTimeout(() => {
+        targetRow.classList.remove('alert-target-highlight');
+        alertHighlightTimer = null;
+      }, 3000);
+    }));
   }
 
   function filterByPmStatus(status) {
