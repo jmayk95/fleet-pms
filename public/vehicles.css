@@ -165,14 +165,24 @@ tbody tr:has(.status-retired) .vehicle-primary strong { color: var(--muted); }
 .bulk-action-buttons { display: flex; gap: 6px; }
 
 /* ---------- ALERT TARGET HIGHLIGHT ---------- */
-.alert-target-highlight {
-  position: relative;
-  background: var(--primary-soft) !important;
-  box-shadow: inset 4px 0 0 var(--primary);
-  z-index: 3;
+/* A high-contrast temporary marker for a vehicle opened from Operational Alerts. */
+#vehicle-rows tr.alert-target-highlight,
+#vehicle-rows tr.alert-target-highlight > td {
+  background: rgba(255, 184, 77, 0.28) !important;
 }
-.alert-target-highlight td { background: var(--primary-soft) !important; }
-.alert-target-highlight td:first-child { background: var(--primary-soft) !important; }
+#vehicle-rows tr.alert-target-highlight {
+  outline: 2px solid #f59e0b;
+  outline-offset: -2px;
+  box-shadow: inset 5px 0 0 #f59e0b, 0 0 0 2px rgba(245, 158, 11, 0.16);
+  animation: alertVehicleFlash 900ms ease-in-out 3;
+}
+#vehicle-rows tr.alert-target-highlight > td:first-child {
+  box-shadow: inset 5px 0 0 #f59e0b;
+}
+@keyframes alertVehicleFlash {
+  0%, 100% { background-color: rgba(255, 184, 77, 0.16); }
+  50% { background-color: rgba(255, 184, 77, 0.48); }
+}
 
 /* ---------- FIT-TO-SCREEN ---------- */
 .fleet-section { container: fleet / inline-size; }
