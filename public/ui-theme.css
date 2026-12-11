@@ -1405,3 +1405,120 @@ body[data-active-view="overview"] #main-content .page-wrap::before {
     max-height: calc(100dvh - 24px);
   }
 }
+
+
+/* Theme-specific dropdown, drawer and Add Vehicle contrast corrections. */
+/* Native select menus need explicit option colors; otherwise Windows may render
+   the popup list with a white background even when the field itself is dark. */
+:root:not([data-theme="light"]) .app-shell :is(select, .form-group select, .schedule-fields select, .dialog-groups select) {
+  color-scheme: dark;
+  background-color: #202e42 !important;
+  color: #f3f6fc !important;
+  border-color: #52647d !important;
+}
+:root:not([data-theme="light"]) .app-shell select option,
+:root:not([data-theme="light"]) .app-shell select optgroup {
+  background: #202e42 !important;
+  color: #f3f6fc !important;
+}
+:root:not([data-theme="light"]) .app-shell :is([role="listbox"], [role="option"], .dropdown-menu, .select-menu, .custom-select-menu) {
+  background: #202e42 !important;
+  color: #f3f6fc !important;
+  border-color: #52647d !important;
+}
+:root:not([data-theme="light"]) .app-shell [role="option"]:hover,
+:root:not([data-theme="light"]) .app-shell [role="option"][aria-selected="true"] {
+  background: #344966 !important;
+  color: #ffffff !important;
+}
+
+/* Ensure the primary action stays blue in the light theme too. */
+:root[data-theme="light"] .app-shell #add-vehicle,
+:root[data-theme="light"] .app-shell #add-vehicle.button,
+:root[data-theme="light"] .app-shell #add-vehicle.button-primary {
+  background: linear-gradient(135deg, #4269e8 0%, #704ee0 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid #385bd0 !important;
+  box-shadow: 0 7px 18px rgba(65, 91, 190, .24), inset 0 1px 0 rgba(255,255,255,.32) !important;
+}
+:root[data-theme="light"] .app-shell #add-vehicle:hover {
+  background: linear-gradient(135deg, #3159d8 0%, #6240d1 100%) !important;
+  color: #ffffff !important;
+}
+
+/* Light theme drawers and dialogs are fully opaque white, never glass/transparent. */
+:root[data-theme="light"] .app-shell :is(
+  #vehicle-drawer,
+  #service-history-drawer,
+  dialog#vehicle-dialog,
+  dialog#service-dialog
+) {
+  background: #ffffff !important;
+  color: #202839 !important;
+  border: 1px solid #cbd5e1 !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: -18px 0 48px rgba(29, 55, 85, .18), 0 22px 60px rgba(29, 55, 85, .16) !important;
+}
+:root[data-theme="light"] .app-shell :is(
+  #vehicle-drawer .vehicle-drawer-header,
+  #vehicle-drawer .vehicle-drawer-body,
+  #vehicle-drawer .vehicle-drawer-footer,
+  #service-history-drawer .service-history-header,
+  #service-history-drawer .service-history-body,
+  dialog#vehicle-dialog form,
+  dialog#service-dialog form
+) {
+  background: #ffffff !important;
+  color: #202839 !important;
+  opacity: 1 !important;
+}
+:root[data-theme="light"] .app-shell :is(
+  #vehicle-drawer .drawer-card,
+  #vehicle-drawer .drawer-section,
+  #vehicle-drawer .drawer-kv,
+  #service-history-drawer .service-history-card,
+  #service-history-drawer .service-history-entry,
+  dialog#vehicle-dialog .form-group,
+  dialog#service-dialog .form-group
+) {
+  background: #f7f9fc !important;
+  color: #202839 !important;
+  border: 1px solid #d5deea !important;
+  opacity: 1 !important;
+  box-shadow: 0 4px 14px rgba(29, 55, 85, .06) !important;
+}
+:root[data-theme="light"] .app-shell :is(
+  #vehicle-drawer,
+  #service-history-drawer,
+  dialog#vehicle-dialog,
+  dialog#service-dialog
+) :is(h1, h2, h3, h4, p, span, small, label, strong, dt, dd) {
+  color: inherit;
+}
+:root[data-theme="light"] .app-shell :is(
+  dialog#vehicle-dialog,
+  dialog#service-dialog
+) :is(input, select, textarea) {
+  background: #ffffff !important;
+  color: #202839 !important;
+  border: 1px solid #c5cfdd !important;
+}
+:root[data-theme="light"] .app-shell :is(
+  dialog#vehicle-dialog,
+  dialog#service-dialog
+) select {
+  color-scheme: light;
+}
+:root[data-theme="light"] .app-shell :is(
+  dialog#vehicle-dialog,
+  dialog#service-dialog
+) select option,
+:root[data-theme="light"] .app-shell :is(
+  dialog#vehicle-dialog,
+  dialog#service-dialog
+) select optgroup {
+  background: #ffffff !important;
+  color: #202839 !important;
+}
