@@ -1036,34 +1036,48 @@ function recordActivity(message, category = 'Vehicles') {
 function renderActivityFeed() {
   const list = document.querySelector('#activity-drawer-list');
   if (!list) return;
-  list.innerHTML = recentActivity.map(entry => {
-    const actor = entry.actor || 'System';
-    const elapsed = Math.max(0, Math.floor((Date.now() - new Date(entry.timestamp).getTime()) / 60000));
-    let ago = 'Just now';
-    if (elapsed >= 1 && elapsed < 60) ago = `${elapsed}m ago`;
-    else if (elapsed >= 60 && elapsed < 1440) ago = `${Math.floor(elapsed / 60)}h ago`;
-    else if (elapsed >= 1440) ago = `${Math.floor(elapsed / 1440)}d ago`;
-    let iconClass = 'activity-icon-primary';
-    let iconName = 'info';
-    if (entry.category === 'Authentication') { iconClass = 'activity-icon-auth'; iconName = 'log-in'; }
-    else if (entry.category === 'Vehicles') { iconClass = 'activity-icon-vehicles'; iconName = 'truck'; }
-    else if (entry.category === 'Service schedule') { iconClass = 'activity-icon-service'; iconName = 'wrench'; }
-    else if (entry.category === 'User access') { iconClass = 'activity-icon-access'; iconName = 'user-round'; }
-    let msg = entry.message;
-    if (msg.includes(actor)) msg = msg.replace(actor, '').trim();
+  const completed = (Array.isArray(serviceLog) ? serviceLog : []).map(entry => ({
+    title: `${entry.milestone || 'Service'} Completed`,
+    unit: entry.plate || entry.model || '—',
+    detail: [entry.customer || 'Unknown', entry.odometer !== '' && entry.odometer != null ? `${formatNumber(entry.odometer)} km` : ''].filter(Boolean).join(' · '),
+    timestamp: entry.completedAt || '',
+    status: 'Completed',
+    icon: 'check-circle-2',
+    tone: 'activity-icon-service'
+  }));
+  const active = (Array.isArray(vehicles) ? vehicles : [])
+    .filter(v => ['Scheduled', 'In Progress'].includes(String(v.workStatus || '').trim()))
+    .map(v => {
+      const inProgress = String(v.workStatus).trim() === 'In Progress';
+      return {
+        title: inProgress ? 'Service In Progress' : 'Service Scheduled',
+        unit: v.plate || v.model || '—',
+        detail: [v.customer || 'Unknown', v.currentPmsTicket || v.nextMilestone || ''].filter(Boolean).join(' · '),
+        timestamp: v.updatedAt || v.scheduledDate || '',
+        status: inProgress ? 'In Progress' : 'Scheduled',
+        icon: inProgress ? 'wrench' : 'calendar-clock',
+        tone: inProgress ? 'activity-icon-service' : 'activity-icon-primary'
+      };
+    });
+  const entries = [...completed, ...active]
+    .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+  list.innerHTML = entries.map(entry => {
+    const when = entry.timestamp ? new Date(entry.timestamp) : null;
+    const ago = when && !Number.isNaN(when.getTime()) ? timeAgo(when) : entry.status;
     return `<li class="activity-entry">
-      <span class="activity-avatar ${iconClass}"><i data-lucide="${iconName}"></i></span>
+      <span class="activity-avatar ${entry.tone}"><i data-lucide="${entry.icon}"></i></span>
       <div class="activity-copy">
-        <div class="activity-event"><strong>${escapeHtml(actor)}</strong> ${escapeHtml(msg)}</div>
+        <div class="activity-event"><strong>${escapeHtml(entry.title)}</strong> · ${escapeHtml(entry.unit)}</div>
         <div class="activity-meta">
-          <span class="activity-tag">${escapeHtml(entry.category || 'Fleet update')}</span>
-          <time datetime="${escapeHtml(entry.timestamp)}">${ago}</time>
+          <span class="activity-tag">${escapeHtml(entry.status)}</span>
+          <span>${escapeHtml(entry.detail)}</span>
+          <time datetime="${escapeHtml(entry.timestamp)}">${escapeHtml(ago)}</time>
         </div>
       </div>
     </li>`;
   }).join('');
   const empty = document.querySelector('#activity-drawer-empty');
-  if (empty) empty.hidden = recentActivity.length > 0;
+  if (empty) empty.hidden = entries.length > 0;
   if (window.lucide) window.lucide.createIcons();
 }
 function showToast(message, variant = 'success') {
