@@ -1522,3 +1522,122 @@ body[data-active-view="overview"] #main-content .page-wrap::before {
   background: #ffffff !important;
   color: #202839 !important;
 }
+
+/* ============================================================
+   FINAL THEME OVERRIDES — overlays are mounted outside .app-shell.
+   Keep these selectors root-scoped so drawer controls receive them.
+   ============================================================ */
+
+/* Vehicle profile drawer: fully opaque in both themes. */
+:root[data-theme="dark"] .vehicle-drawer,
+:root[data-theme="dark"] .vehicle-drawer .vehicle-drawer-body {
+  background: #111b2a !important;
+  color: #f1f5fc !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+:root[data-theme="dark"] .vehicle-drawer {
+  border: 1px solid #3b506b !important;
+  box-shadow: -24px 0 64px rgba(0,0,0,.58), 0 0 0 1px rgba(148,172,210,.1) !important;
+}
+:root[data-theme="dark"] .vehicle-drawer .vehicle-drawer-header {
+  background: linear-gradient(125deg, #263b5a 0%, #172438 68%, #111b2a 100%) !important;
+  border-bottom: 1px solid #3b506b !important;
+}
+:root[data-theme="dark"] .vehicle-drawer .vehicle-drawer-footer {
+  background: #172438 !important;
+  border-top: 1px solid #3b506b !important;
+}
+:root[data-theme="dark"] .vehicle-drawer :is(.drawer-section, .drawer-card, .drawer-kv, .drawer-fields, .drawer-row, .drawer-hero) {
+  opacity: 1 !important;
+}
+:root[data-theme="light"] .vehicle-drawer,
+:root[data-theme="light"] .vehicle-drawer .vehicle-drawer-body {
+  background: #ffffff !important;
+  color: #202839 !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+:root[data-theme="light"] .vehicle-drawer {
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: -18px 0 48px rgba(29,55,85,.2) !important;
+}
+:root[data-theme="light"] .vehicle-drawer .vehicle-drawer-header,
+:root[data-theme="light"] .vehicle-drawer .vehicle-drawer-footer {
+  background: #f3f6fb !important;
+  color: #202839 !important;
+  border-color: #cbd5e1 !important;
+}
+:root[data-theme="light"] .vehicle-drawer :is(.drawer-section, .drawer-card, .drawer-kv, .drawer-fields, .drawer-row) {
+  background: #f7f9fc !important;
+  color: #202839 !important;
+  border-color: #d5deea !important;
+  opacity: 1 !important;
+}
+
+/* Match Add Vehicle appearance across themes: blue-purple fill and white label. */
+:root[data-theme="dark"] #add-vehicle,
+:root[data-theme="light"] #add-vehicle {
+  background: linear-gradient(135deg, #4269e8 0%, #704ee0 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid #385bd0 !important;
+  font-weight: 800 !important;
+  box-shadow: 0 7px 18px rgba(65,91,190,.26), inset 0 1px 0 rgba(255,255,255,.32) !important;
+}
+:root[data-theme="dark"] #add-vehicle:hover,
+:root[data-theme="light"] #add-vehicle:hover {
+  background: linear-gradient(135deg, #3159d8 0%, #6240d1 100%) !important;
+  color: #ffffff !important;
+}
+#add-vehicle :is(svg, i) { color: #ffffff !important; }
+
+/* Root-scoped select styling: drawer and dialog overlays are outside .app-shell. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] .vehicle-drawer select,
+:root[data-theme="dark"] dialog select {
+  color-scheme: dark !important;
+  appearance: auto;
+  background-color: #202e42 !important;
+  color: #f3f6fc !important;
+  border: 1px solid #52647d !important;
+}
+:root[data-theme="dark"] select option,
+:root[data-theme="dark"] select optgroup,
+:root[data-theme="dark"] .vehicle-drawer select option,
+:root[data-theme="dark"] dialog select option {
+  background-color: #202e42 !important;
+  color: #f3f6fc !important;
+}
+:root[data-theme="dark"] select option:checked,
+:root[data-theme="dark"] select option:hover {
+  background-color: #344966 !important;
+  color: #ffffff !important;
+}
+:root[data-theme="dark"] [role="listbox"],
+:root[data-theme="dark"] [role="option"],
+:root[data-theme="dark"] [role="menu"],
+:root[data-theme="dark"] [role="menuitem"],
+:root[data-theme="dark"] .dropdown-menu,
+:root[data-theme="dark"] .select-menu,
+:root[data-theme="dark"] .custom-select-menu,
+:root[data-theme="dark"] .choices__list--dropdown,
+:root[data-theme="dark"] .choices__list[aria-expanded] {
+  background: #202e42 !important;
+  color: #f3f6fc !important;
+  border-color: #52647d !important;
+}
+:root[data-theme="dark"] [role="option"]:hover,
+:root[data-theme="dark"] [role="option"][aria-selected="true"],
+:root[data-theme="dark"] [role="menuitem"]:hover,
+:root[data-theme="dark"] .choices__item--selectable.is-highlighted {
+  background: #344966 !important;
+  color: #ffffff !important;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
