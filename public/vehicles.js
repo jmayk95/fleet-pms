@@ -101,7 +101,7 @@ function vehicleRow(v) {
         </span>
       </div>
     </td>
-    <td data-label="VIN">${escapeHtml(v.vin)}</td>
+    <td data-label="Plate Number">${escapeHtml(v.plate || '—')}</td>
     <td class="customer-cell" data-label="Customer">
       <div class="vehicle-primary">
         <strong>${escapeHtml(v.customer)}</strong>
