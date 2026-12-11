@@ -2196,3 +2196,78 @@ dialog.dialog-job-order[open] {
 :root[data-theme="dark"] .vehicle-drawer-backdrop {
   background: rgba(1, 5, 12, 0.68);
 }
+
+
+/* Service history drawer: match the solid, high-contrast vehicle profile drawer. */
+:root[data-theme="dark"] .service-history-drawer {
+  color: #edf3ff;
+  background: #111b2a;
+  border-left: 1px solid #34445b;
+  box-shadow: -24px 0 64px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(148, 172, 210, 0.08);
+}
+:root[data-theme="dark"] .service-history-header {
+  color: #edf3ff;
+  background: linear-gradient(125deg, rgba(80, 112, 190, 0.24), rgba(21, 34, 54, 0.96) 58%), #172438;
+  border-bottom-color: #34445b;
+}
+:root[data-theme="dark"] .service-history-header::before {
+  background: linear-gradient(90deg, #8ca7ff, #4c91d9 55%, #e58d52);
+}
+:root[data-theme="dark"] .service-history-kicker { color: #a9bdff; }
+:root[data-theme="dark"] .service-history-header h2,
+:root[data-theme="dark"] .service-history-empty strong,
+:root[data-theme="dark"] .sh-entry-milestone { color: #f3f6ff; }
+:root[data-theme="dark"] .service-history-subtitle,
+:root[data-theme="dark"] .service-history-empty,
+:root[data-theme="dark"] .sh-entry-meta,
+:root[data-theme="dark"] .sh-entry-user { color: #aebbd0; }
+:root[data-theme="dark"] .service-history-entry {
+  background: #19283b;
+  border-color: #354962;
+  border-left-color: #55c58a;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+}
+:root[data-theme="dark"] .sh-entry-meta strong,
+:root[data-theme="dark"] .sh-entry-user strong { color: #e3ebfa; }
+:root[data-theme="dark"] .sh-entry-notes,
+:root[data-theme="dark"] .sh-entry-tasks {
+  color: #dce7f8;
+  background: #111e30;
+  border-color: #5d91df;
+}
+:root[data-theme="dark"] .sh-entry-tasks { border-left-color: #55c58a; }
+
+/* Keep the Next, Current Odo, and Threshold figures readable in either theme. */
+.drawer-progress-stats .drawer-kv {
+  min-width: 0;
+  min-height: 64px;
+  justify-content: space-between;
+  gap: 7px;
+}
+.drawer-progress-stats .drawer-kv .kv-label {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.2;
+}
+.drawer-progress-stats .drawer-kv .kv-value {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin-top: 0;
+}
+:root[data-theme="dark"] .drawer-progress-stats .drawer-kv {
+  background: #1a293c;
+  border-color: #3a4e68;
+}
+:root[data-theme="dark"] .drawer-progress-stats .drawer-kv .kv-label {
+  color: #b8c7dc;
+}
+:root[data-theme="dark"] .drawer-progress-stats .drawer-kv .kv-value,
+:root[data-theme="dark"] .drawer-progress-stats .drawer-kv:nth-child(1) .kv-value,
+:root[data-theme="dark"] .drawer-progress-stats .drawer-kv:nth-child(2) .kv-value,
+:root[data-theme="dark"] .drawer-progress-stats .drawer-kv:nth-child(3) .kv-value {
+  color: #f3f6ff;
+}
