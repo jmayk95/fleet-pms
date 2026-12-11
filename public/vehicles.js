@@ -426,7 +426,12 @@ function vehicleRow(v) {
     const input = document.querySelector('#vehicle-search');
     if (input) input.value = '';
 
-    const targetIndex = (deps.getVehicles() || []).findIndex(vehicle =>
+    // Render first so the filtered-vehicle collection matches the table's
+    // actual sort order. Pagination must be calculated from this same list.
+    currentPage = 0;
+    render();
+
+    const targetIndex = (deps.getFilteredVehicles() || []).findIndex(vehicle =>
       String(vehicle.id ?? '') === targetId
     );
     if (targetIndex < 0) {
@@ -434,8 +439,11 @@ function vehicleRow(v) {
       return;
     }
 
-    currentPage = Math.floor(targetIndex / PAGE_SIZE);
-    render();
+    const targetPage = Math.floor(targetIndex / PAGE_SIZE);
+    if (currentPage !== targetPage) {
+      currentPage = targetPage;
+      render();
+    }
 
     // Wait until the Vehicles view and its table rows have been painted.
     requestAnimationFrame(() => requestAnimationFrame(() => {
