@@ -1063,7 +1063,8 @@ function renderActivityFeed() {
     .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
   list.innerHTML = entries.map(entry => {
     const when = entry.timestamp ? new Date(entry.timestamp) : null;
-    const ago = when && !Number.isNaN(when.getTime()) ? timeAgo(when) : entry.status;
+    const elapsed = when && !Number.isNaN(when.getTime()) ? Math.max(0, Math.floor((Date.now() - when.getTime()) / 60000)) : null;
+    const ago = elapsed == null ? entry.status : elapsed < 1 ? 'Just now' : elapsed < 60 ? `${elapsed}m ago` : elapsed < 1440 ? `${Math.floor(elapsed / 60)}h ago` : `${Math.floor(elapsed / 1440)}d ago`;
     return `<li class="activity-entry">
       <span class="activity-avatar ${entry.tone}"><i data-lucide="${entry.icon}"></i></span>
       <div class="activity-copy">
