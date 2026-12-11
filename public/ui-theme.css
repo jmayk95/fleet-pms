@@ -1766,3 +1766,51 @@ body[data-active-view="overview"] #main-content .page-wrap::before {
 :root[data-theme="dark"] #settings-dialog .settings-toggles {
   border-color: #40536d !important;
 }
+
+/* Service History drawer is mounted at the document root, outside .app-shell.
+   Force a solid light-theme surface on the drawer and every visible inner layer. */
+:root[data-theme="light"] #service-history-drawer {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #202839 !important;
+  border: 1px solid #cbd5e1 !important;
+  opacity: 1 !important;
+  box-shadow: -18px 0 48px rgba(29, 55, 85, .20), 0 22px 60px rgba(29, 55, 85, .14) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+:root[data-theme="light"] #service-history-drawer .service-history-header,
+:root[data-theme="light"] #service-history-drawer .service-history-body {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #202839 !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+:root[data-theme="light"] #service-history-drawer .service-history-header {
+  background: #f3f6fb !important;
+  border-bottom: 1px solid #cbd5e1 !important;
+}
+:root[data-theme="light"] #service-history-drawer :is(
+  .service-history-card,
+  .service-history-entry,
+  .drawer-card,
+  .drawer-section,
+  .drawer-kv,
+  .empty-state,
+  .empty-state-card
+) {
+  background: #f7f9fc !important;
+  background-color: #f7f9fc !important;
+  color: #202839 !important;
+  border: 1px solid #d5deea !important;
+  opacity: 1 !important;
+  box-shadow: 0 4px 14px rgba(29, 55, 85, .06) !important;
+}
+:root[data-theme="light"] #service-history-drawer :is(
+  h1, h2, h3, h4, p, span, small, label, strong, dt, dd, time
+) {
+  color: inherit;
+}
+
