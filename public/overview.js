@@ -563,51 +563,58 @@
     });
   }
 
-  function renderRecentActivity(serviceLog, failed = false) {
+  function renderRecentActivity(serviceLog, vehicles = [], failed = false) {
     const list = document.getElementById('recent-activity-list');
     if (!list) return;
 
-    const mock = window.FleetlineDashboardMockData?.activity || [];
-    const recent = (Array.isArray(serviceLog) ? serviceLog : [])
-      .slice()
-      .sort((a, b) => new Date(b.completedAt || 0) - new Date(a.completedAt || 0))
+    const escape = window.FleetUtils.escapeHtml;
+    const completed = (Array.isArray(serviceLog) ? serviceLog : []).map(entry => ({
+      kind: 'completed',
+      title: `${entry.milestone || 'Service'} Completed`,
+      unit: entry.plate || entry.model || '—',
+      detail: [entry.customer || 'Unknown', entry.odometer !== '' && entry.odometer != null ? `${formatNum(entry.odometer)} km` : ''].filter(Boolean).join(' · '),
+      timestamp: entry.completedAt || '',
+      icon: 'check-circle-2',
+      tone: 'green'
+    }));
+
+    const active = (Array.isArray(vehicles) ? vehicles : [])
+      .filter(v => ['Scheduled', 'In Progress'].includes(String(v.workStatus || '').trim()))
+      .map(v => {
+        const inProgress = String(v.workStatus).trim() === 'In Progress';
+        const scheduled = v.scheduledDate ? new Date(`${v.scheduledDate}T00:00:00`) : null;
+        return {
+          kind: inProgress ? 'in-progress' : 'scheduled',
+          title: inProgress ? 'Service In Progress' : 'Service Scheduled',
+          unit: v.plate || v.model || '—',
+          detail: [v.customer || 'Unknown', v.currentPmsTicket || v.nextMilestone || ''].filter(Boolean).join(' · '),
+          timestamp: v.updatedAt || v.scheduledDate || '',
+          timeLabel: inProgress ? 'In progress' : (scheduled && !Number.isNaN(scheduled.getTime()) ? scheduled.toLocaleDateString() : 'Scheduled'),
+          icon: inProgress ? 'wrench' : 'calendar-clock',
+          tone: inProgress ? 'blue' : 'amber'
+        };
+      });
+
+    const recent = [...completed, ...active]
+      .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0))
       .slice(0, 8);
 
     if (!recent.length) {
-      if (failed || !mock.length) {
-        list.innerHTML = `<li class="attention-empty"><i data-lucide="inbox"></i> ${failed ? 'Recent service activity is unavailable.' : 'No services logged yet.'}</li>`;
-        return;
-      }
-      const escape = window.FleetUtils.escapeHtml;
-      list.innerHTML = mock.map(item => `<li class="activity-row">
-        <span class="activity-dot tone-${escape(item.tone)}"><i data-lucide="${escape(item.icon)}"></i></span>
-        <div class="activity-main-single">
-          <strong class="activity-customer">${escape(item.title)}</strong>
-          ${item.unit ? `<span class="activity-plate">${escape(item.unit)}</span>` : ''}
-          <span class="activity-desc">${escape(item.detail)}</span>
-        </div>
-        <span class="activity-when">${escape(item.time)}</span>
-      </li>`).join('');
-      window.lucide?.createIcons();
+      list.innerHTML = failed
+        ? `<li class="attention-empty"><i data-lucide="inbox"></i> Service schedule activity is unavailable.</li>`
+        : `<li class="attention-empty"><i data-lucide="inbox"></i> No completed, in-progress, or scheduled services.</li>`;
       return;
     }
 
-    list.innerHTML = recent.map(e => {
-      const when = e.completedAt ? new Date(e.completedAt) : null;
-      const ago = when ? timeAgo(when) : '—';
-      const milestone = e.milestone || 'Service';
-      const odoStr = e.odometer !== '' && e.odometer != null ? `${formatNum(e.odometer)} km` : '';
-      const escape = window.FleetUtils.escapeHtml;
-      return `<li class="activity-row">
-        <span class="activity-dot tone-green"><i data-lucide="wrench"></i></span>
-        <div class="activity-main-single">
-          <strong class="activity-customer">${escape(`${milestone} Completed`)}</strong>
-          <span class="activity-plate">${escape(e.plate || e.model || '—')}</span>
-          <span class="activity-desc">${escape(e.customer || 'Unknown')}${odoStr ? ` · ${escape(odoStr)}` : ''}</span>
-        </div>
-        <span class="activity-when">${escape(ago)}</span>
-      </li>`;
-    }).join('');
+    list.innerHTML = recent.map(item => `<li class="activity-row">
+      <span class="activity-dot tone-${item.tone}"><i data-lucide="${item.icon}"></i></span>
+      <div class="activity-main-single">
+        <strong class="activity-customer">${escape(item.title)}</strong>
+        <span class="activity-plate">${escape(item.unit)}</span>
+        <span class="activity-desc">${escape(item.detail)}</span>
+      </div>
+      <span class="activity-when">${escape(item.timeLabel || (item.timestamp ? timeAgo(new Date(item.timestamp)) : '—'))}</span>
+    </li>`).join('');
     window.lucide?.createIcons();
   }
 
@@ -704,7 +711,7 @@
     renderMetrics(vehicles);
     renderStatusMix(vehicles);
     renderFleetTrend(ctx.getHistory ? ctx.getHistory() : []);
-    renderRecentActivity(serviceLog, serviceLogFailed);
+    renderRecentActivity(serviceLog, vehicles, serviceLogFailed);
     renderCustomerBreakdown(vehicles);
 
   }
