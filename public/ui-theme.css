@@ -1138,3 +1138,96 @@ body[data-active-view="overview"] #main-content .page-wrap::before {
   border-color: var(--border) !important;
   background: var(--panel-2) !important;
 }
+
+
+/* Fleet and service tables: stronger row, header, and cell contrast in both themes. */
+:root[data-theme="dark"] .app-shell :is(#fleet-section .table-scroll, #service-section .service-table-scroll) {
+  background: #111c2b;
+  border: 1px solid #3b506b;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32), inset 0 1px rgba(255,255,255,.04);
+}
+:root[data-theme="dark"] .app-shell :is(#fleet-section, #service-section) :is(th, .service-table th) {
+  background: #223249;
+  color: #e2ebfa;
+  border-bottom: 1px solid #50647f;
+  text-shadow: none;
+}
+:root[data-theme="dark"] .app-shell :is(#fleet-section, #service-section) :is(td, .service-table td) {
+  color: #e0e9f7;
+  background: #172538;
+  border-bottom-color: #34475f;
+}
+:root[data-theme="dark"] .app-shell :is(#fleet-section, #service-section) tbody tr:nth-child(even) :is(td) {
+  background: #1b2a3f;
+}
+:root[data-theme="dark"] .app-shell :is(#fleet-section, #service-section) tbody tr:hover :is(td) {
+  background: #293d59;
+  color: #ffffff;
+}
+:root[data-theme="dark"] .app-shell #fleet-section .table-scroll :is(th, td):first-child {
+  background: #1d2c42;
+  color: #f1f5ff;
+  border-right: 1px solid #3a506b;
+}
+:root[data-theme="dark"] .app-shell #fleet-section .table-scroll th:first-child {
+  background: #263952;
+}
+:root[data-theme="dark"] .app-shell :is(#fleet-section, #service-section) .table-toolbar,
+:root[data-theme="dark"] .app-shell :is(#fleet-section, #service-section) .table-footer {
+  background: #1a293d;
+  border-color: #3b506b;
+  color: #e0e9f7;
+}
+:root[data-theme="dark"] .app-shell :is(#fleet-section, #service-section) .search-box {
+  background: #111e30;
+  border-color: #465d79;
+  color: #dbe7f8;
+}
+:root[data-theme="dark"] .app-shell :is(#fleet-section, #service-section) .search-box input {
+  color: #f1f5ff;
+}
+:root[data-theme="dark"] .app-shell :is(#fleet-section, #service-section) .search-box input::placeholder {
+  color: #9aabc2;
+}
+:root[data-theme="dark"] .app-shell :is(#fleet-section, #service-section) .filter-tab {
+  color: #b8c7dc;
+}
+:root[data-theme="dark"] .app-shell :is(#fleet-section, #service-section) .filter-tab.selected {
+  color: #a9c4ff;
+}
+:root[data-theme="dark"] .app-shell :is(#fleet-section, #service-section) .filter-tab > span {
+  background: #2a3c55;
+  color: #dce7f8;
+}
+
+:root[data-theme="light"] .app-shell :is(#fleet-section .table-scroll, #service-section .service-table-scroll) {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 12px 28px rgba(29, 55, 85, 0.10);
+}
+:root[data-theme="light"] .app-shell :is(#fleet-section, #service-section) :is(th, .service-table th) {
+  background: #eaf0f7;
+  color: #334155;
+  border-bottom: 1px solid #c3cfdd;
+  text-shadow: none;
+}
+:root[data-theme="light"] .app-shell :is(#fleet-section, #service-section) :is(td, .service-table td) {
+  color: #243449;
+  background: #ffffff;
+  border-bottom-color: #e0e7ef;
+}
+:root[data-theme="light"] .app-shell :is(#fleet-section, #service-section) tbody tr:nth-child(even) :is(td) {
+  background: #f6f9fc;
+}
+:root[data-theme="light"] .app-shell :is(#fleet-section, #service-section) tbody tr:hover :is(td) {
+  background: #eaf2ff;
+  color: #172b45;
+}
+:root[data-theme="light"] .app-shell #fleet-section .table-scroll :is(th, td):first-child {
+  background: #f1f5f9;
+  color: #1e293b;
+  border-right: 1px solid #d5deea;
+}
+:root[data-theme="light"] .app-shell #fleet-section .table-scroll th:first-child {
+  background: #e6edf5;
+}
