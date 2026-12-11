@@ -1641,3 +1641,107 @@ body[data-active-view="overview"] #main-content .page-wrap::before {
 :root[data-theme="light"] {
   color-scheme: light;
 }
+
+
+/* Settings dialog: solid, high-contrast surfaces in both themes. */
+.app-shell #settings-dialog.dialog-settings {
+  background: #ffffff !important;
+  color: #172033 !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 30px 90px rgba(15, 23, 42, 0.32) !important;
+  opacity: 1 !important;
+}
+.app-shell #settings-dialog .dialog-settings-heading {
+  background: #ffffff !important;
+  border-bottom: 1px solid #dbe3ee !important;
+}
+.app-shell #settings-dialog .settings-layout {
+  background: #f8fafc !important;
+}
+.app-shell #settings-dialog .settings-tabs {
+  background: #eef3f9 !important;
+  border-right: 1px solid #d5deea !important;
+}
+.app-shell #settings-dialog .settings-tab {
+  color: #475569 !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+.app-shell #settings-dialog .settings-tab:hover {
+  color: #172033 !important;
+  background: #ffffff !important;
+}
+.app-shell #settings-dialog .settings-tab.active {
+  color: #10243b !important;
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+.app-shell #settings-dialog .settings-panels,
+.app-shell #settings-dialog .settings-panel {
+  background: #ffffff !important;
+  color: #172033 !important;
+}
+.app-shell #settings-dialog .settings-panel-head h3,
+.app-shell #settings-dialog .settings-row-label strong,
+.app-shell #settings-dialog .settings-field label {
+  color: #172033 !important;
+}
+.app-shell #settings-dialog .settings-panel-head p,
+.app-shell #settings-dialog .settings-row-label span {
+  color: #526174 !important;
+}
+.app-shell #settings-dialog .settings-field input,
+.app-shell #settings-dialog .settings-field select,
+.app-shell #settings-dialog .settings-field textarea {
+  background: #ffffff !important;
+  color: #172033 !important;
+  border-color: #cbd5e1 !important;
+}
+:root[data-theme="dark"] .app-shell #settings-dialog.dialog-settings {
+  background: #111c2e !important;
+  color: #f1f5f9 !important;
+  border-color: #52647d !important;
+}
+:root[data-theme="dark"] .app-shell #settings-dialog .dialog-settings-heading,
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-panels,
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-panel {
+  background: #111c2e !important;
+  color: #f1f5f9 !important;
+}
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-layout {
+  background: #111c2e !important;
+}
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-tabs {
+  background: #17263a !important;
+  border-right-color: #40536d !important;
+}
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-tab {
+  color: #c3cfdf !important;
+}
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-tab:hover,
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-tab.active {
+  color: #ffffff !important;
+  background: #263a54 !important;
+  border-color: #526b89 !important;
+}
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-panel-head h3,
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-row-label strong,
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-field label {
+  color: #f1f5f9 !important;
+}
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-panel-head p,
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-row-label span {
+  color: #b4c2d4 !important;
+}
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-field input,
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-field select,
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-field textarea {
+  background: #202e42 !important;
+  color: #f3f6fc !important;
+  border-color: #52647d !important;
+}
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-row,
+:root[data-theme="dark"] .app-shell #settings-dialog .settings-toggles {
+  border-color: #40536d !important;
+}
