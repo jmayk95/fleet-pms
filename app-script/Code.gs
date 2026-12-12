@@ -427,7 +427,7 @@ function getWorkerActor_(payload) {
     const supplied = String(payload && payload.workerKey || "");
     const email = String(payload && payload.actorEmail || "").trim().toLowerCase();
     if (!expected || !supplied || supplied !== expected) return null;
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return null;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
     return email;
   } catch (err) {
     console.error("Worker authentication check failed: " + String(err));
