@@ -911,7 +911,6 @@ function removeUser(email, actorEmail) {
     }
 
     const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(USERS_SHEET);
-    const row = findUserRow(needle);
     if (row !== -1) sheet.deleteRow(row);
     invalidateUserCaches(needle);
     logAudit(actorEmail || '', 'removeUser', needle, 'User removed from GitHub access registry');
