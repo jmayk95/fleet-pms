@@ -1443,6 +1443,60 @@ async function signOut(silent) {
   document.querySelector('#login-error').classList.remove('visible');
 }
 
+const GOOGLE_OAUTH_CLIENT_ID = '954871908507-5c8bsu3utp8hi3kr15lr8hk9spgdjp3f.apps.googleusercontent.com';
+
+function handleGoogleCredential(response) {
+  const loginError = document.querySelector('#login-error');
+  const loginErrorText = document.querySelector('#login-error-text');
+  const googleContainer = document.querySelector('#google-signin-button');
+  if (!response?.credential) {
+    loginErrorText.textContent = 'Google did not return a sign-in credential. Please try again.';
+    loginError.classList.add('visible');
+    return;
+  }
+  if (googleContainer) googleContainer.classList.add('is-loading');
+  loginError.classList.remove('visible');
+  void (async () => {
+    try {
+      const res = await sheetsPost('googleLogin', { credential: response.credential });
+      if (res.sessionToken) localStorage.setItem(SESSION_TOKEN_KEY, res.sessionToken);
+      saveUser(res.user);
+      recordActivity(`${res.user.email} signed in with Google`, 'Authentication');
+      showApp();
+      showToast(`Welcome, ${res.user.name.split(' ')[0]}`);
+      await bootAfterLogin();
+    } catch (err) {
+      loginErrorText.textContent = err.message || 'Google sign-in failed.';
+      loginError.classList.add('visible');
+    } finally {
+      if (googleContainer) googleContainer.classList.remove('is-loading');
+    }
+  })();
+}
+
+function initializeFleetGoogleSignIn() {
+  const container = document.querySelector('#google-signin-button');
+  if (!container || !window.google?.accounts?.id || container.dataset.initialized === 'true') return;
+  window.google.accounts.id.initialize({
+    client_id: GOOGLE_OAUTH_CLIENT_ID,
+    callback: handleGoogleCredential,
+    auto_select: false,
+    cancel_on_tap_outside: true
+  });
+  window.google.accounts.id.renderButton(container, {
+    type: 'standard',
+    theme: document.documentElement.dataset.theme === 'dark' ? 'filled_black' : 'outline',
+    size: 'large',
+    shape: 'rectangular',
+    text: 'continue_with',
+    width: Math.min(360, Math.max(240, Math.floor(container.parentElement.getBoundingClientRect().width)))
+  });
+  container.dataset.initialized = 'true';
+}
+
+window.initializeFleetGoogleSignIn = initializeFleetGoogleSignIn;
+window.addEventListener('load', initializeFleetGoogleSignIn);
+
 function initLogin() {
   const loginForm = document.querySelector('#login-form');
   const loginEye = document.querySelector('#login-eye');
