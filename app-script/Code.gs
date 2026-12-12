@@ -15,6 +15,7 @@ const PMS_NEAR_DUE_DAYS = 15;
 const PMS_NEAR_DUE_KM = 200;
 
 const PRIMARY_ADMIN_EMAIL = 'jguardian@nrdev.ph';
+const GOOGLE_OAUTH_CLIENT_ID = '954871908507-5c8bsu3utp8hi3kr15lr8hk9spgdjp3f.apps.googleusercontent.com';
 const ALLOWED_ROLES = ['Admin', 'Fleet manager', 'Service coordinator', 'Viewer'];
 
 const VIN_LENGTH = 17;
@@ -68,6 +69,47 @@ function verifyPassword(pw, stored) {
   let diff = 0;
   for (let i = 0; i < computedHex.length; i++) diff |= computedHex.charCodeAt(i) ^ expectedHex.charCodeAt(i);
   return diff === 0;
+}
+
+function verifyGoogleIdToken(idToken) {
+  if (!idToken) return { ok: false, error: 'Missing Google credential.' };
+  try {
+    const url = 'https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(String(idToken));
+    const response = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (response.getResponseCode() !== 200) return { ok: false, error: 'Google sign-in could not be verified. Please try again.' };
+    const claims = JSON.parse(response.getContentText() || '{}');
+    const issuer = String(claims.iss || '');
+    const expiresAt = Number(claims.exp || 0);
+    const verified = String(claims.email_verified || '').toLowerCase() === 'true';
+    if (claims.aud !== GOOGLE_OAUTH_CLIENT_ID ||
+        (issuer !== 'accounts.google.com' && issuer !== 'https://accounts.google.com') ||
+        !verified || !claims.email || !claims.sub || expiresAt <= Math.floor(Date.now() / 1000)) {
+      return { ok: false, error: 'Google account verification failed. Please sign in again.' };
+    }
+    return { ok: true, email: String(claims.email).trim().toLowerCase(), name: String(claims.name || ''), picture: String(claims.picture || '') };
+  } catch (err) {
+    console.error('Google token verification failed: ' + String(err));
+    return { ok: false, error: 'Unable to verify your Google account right now.' };
+  }
+}
+
+function loginWithGoogle(idToken) {
+  const verified = verifyGoogleIdToken(idToken);
+  if (!verified.ok) return verified;
+  ensurePrimaryAdmin();
+  const account = readUsersInternal().find(function (u) {
+    return String(u.email || '').trim().toLowerCase() === verified.email;
+  });
+  if (!account) return { ok: false, error: 'This Google account is not approved for Fleet PMS. Contact an administrator.' };
+
+  const sessionToken = createSession(account.email);
+  const fallbackName = verified.email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  logAudit(account.email, 'login', account.email, 'Signed in with Google');
+  return {
+    ok: true,
+    sessionToken: sessionToken,
+    user: { email: account.email, name: verified.name || fallbackName, picture: verified.picture || '', role: account.role || 'Viewer', isPrimary: String(account.isPrimary).toUpperCase() === 'TRUE' }
+  };
 }
 
 function loginUser(email, password) {
@@ -133,7 +175,10 @@ function validateSession(token) {
   if (!raw) return null;
   try {
     const data = JSON.parse(raw);
-    if (!data.email) return null;
+    if (!data.email || !isKnownUser(data.email)) {
+      destroySession(token);
+      return null;
+    }
     return data.email;
   } catch (e) {
     return null;
@@ -429,6 +474,9 @@ function doPost(e) {
   try {
     const body = JSON.parse((e.postData && e.postData.contents) || '{}');
 
+    if (body.action === 'googleLogin') {
+      return jsonResponse(loginWithGoogle(body.credential));
+    }
     if (body.action === 'login') {
       return jsonResponse(loginUser(body.email, body.password));
     }
