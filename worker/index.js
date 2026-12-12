@@ -209,7 +209,7 @@ async function migrateUsers(request, env) {
   const imported = [];
   for (const source of result.users) {
     const email = String(source.email || "").trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) continue;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) continue;
     const old = existing.get(email) || {};
     const role = ALLOWED_ROLES.includes(source.role) ? source.role : "Viewer";
     imported.push({
