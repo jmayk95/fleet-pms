@@ -1,11 +1,3 @@
 {
-  "users": [
-    {
-      "email": "admin@example.com",
-      "name": "Primary Admin",
-      "role": "Admin",
-      "active": true,
-      "isPrimary": true
-    }
-  ]
+  "users": []
 }
