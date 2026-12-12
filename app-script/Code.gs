@@ -750,7 +750,15 @@ function readUsersInternal() {
     });
   }
 
-  const registry = getGitHubUserRegistry_();
+  // If GitHub is temporarily unavailable, keep existing Sheets-based accounts usable.
+  // An empty registry is used only for this read; it does not change GitHub access data.
+  let registry;
+  try {
+    registry = getGitHubUserRegistry_();
+  } catch (err) {
+    console.error('GitHub user registry unavailable; using legacy Sheets accounts: ' + String(err));
+    registry = { users: [], sha: null };
+  }
   const registryByEmail = {};
   registry.users.forEach(function (u) { registryByEmail[u.email] = u; });
   const merged = registry.users.filter(function (u) { return u.active; }).map(function (u) {
