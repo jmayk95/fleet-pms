@@ -51,13 +51,12 @@ async function proxySheetsRequest(request, env, url) {
   if (!env.SHEETS_API_URL || !env.WORKER_SHARED_SECRET) throw httpError(503, "The secure Sheets connection is not configured yet.");
   const target = new URL(env.SHEETS_API_URL);
   if (request.method === "GET") {
-    const params = new URLSearchParams(url.search);
-    params.delete("sessionToken");
-    params.set("workerKey", env.WORKER_SHARED_SECRET);
-    params.set("actorEmail", user.email);
-    params.set("actorRole", user.role || "Viewer");
-    target.search = params.toString();
-    const upstream = await fetch(target.toString(), { method: "GET", redirect: "follow" });
+    const params = Object.fromEntries(url.searchParams.entries());
+    delete params.sessionToken;
+    params.workerKey = env.WORKER_SHARED_SECRET;
+    params.actorEmail = user.email;
+    params.actorRole = user.role || "Viewer";
+    const upstream = await fetch(target.toString(), { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(params), redirect: "follow" });
     return relaySheetsResponse(upstream);
   }
   const body = await readBody(request);
