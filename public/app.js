@@ -353,8 +353,7 @@ function daysUntil(dateString) {
 }
 
 /* ============ SHEETS API ============ */
-const { sheetsGet, sheetsPost } = createSheetsApi({
-  url: SHEETS_URL,
+const { sheetsGet, sheetsPost, authMe } = createSheetsApi({
   getSessionToken: () => localStorage.getItem(SESSION_TOKEN_KEY) || '',
   onSessionExpired: handleSessionExpired,
   showProgress,
@@ -3052,10 +3051,17 @@ async function initializeApp() {
   const existingUser  = loadUser();
 
   if (existingToken && existingUser) {
-    currentUser = existingUser;
-    saveUser(existingUser);
-    showApp();
-    void bootAfterLogin();
+    try {
+      const session = await authMe();
+      saveUser(session.user);
+      showApp();
+      void bootAfterLogin();
+    } catch (error) {
+      localStorage.removeItem(SESSION_TOKEN_KEY);
+      saveUser(null);
+      document.querySelector('#login-gate').classList.remove('hidden');
+      document.querySelector('#app-shell').classList.remove('visible');
+    }
   } else {
     document.querySelector('#login-gate').classList.remove('hidden');
     document.querySelector('#app-shell').classList.remove('visible');
