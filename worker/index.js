@@ -43,6 +43,7 @@ async function routeApi(request, env, url) {
   if (path === "/api/users" && request.method === "POST") return addUser(request, env);
   if (path === "/api/users" && request.method === "DELETE") return removeUser(request, env);
   if (path === "/api/users/password" && request.method === "POST") return changePassword(request, env);
+  if (path === "/api/admin/migrate-users" && request.method === "POST") return migrateUsers(request, env);
   return json({ ok: false, error: "Not found." }, 404);
 }
 
@@ -174,6 +175,61 @@ async function removeUser(request, env) {
   registry.users = next;
   await writeRegistry(env, registry);
   return json({ ok: true });
+}
+
+async function migrateUsers(request, env) {
+  const actor = await requireAdmin(request, env);
+  if (String(env.ALLOW_USER_MIGRATION || "").toLowerCase() !== "true") {
+    return json({ ok: false, error: "User migration is disabled. Make the GitHub repository private before enabling it." }, 403);
+  }
+  if (!env.SHEETS_API_URL || !env.WORKER_SHARED_SECRET) {
+    throw httpError(503, "The secure Sheets connection is not configured.");
+  }
+  const target = new URL(env.SHEETS_API_URL);
+  const upstream = await fetch(target.toString(), {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({
+      action: "workerExportUsers",
+      workerKey: env.WORKER_SHARED_SECRET,
+      actorEmail: actor.email,
+      actorRole: actor.role || "Admin"
+    }),
+    redirect: "follow"
+  });
+  let result;
+  try { result = await upstream.json(); }
+  catch { throw httpError(502, "The legacy user service returned an invalid response."); }
+  if (!upstream.ok || !result.ok || !Array.isArray(result.users)) {
+    throw httpError(502, result.error || "Could not export approved users from the legacy system.");
+  }
+
+  const registry = await readRegistry(env);
+  const existing = new Map(registry.users.map(user => [user.email, user]));
+  const imported = [];
+  for (const source of result.users) {
+    const email = String(source.email || "").trim().toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) continue;
+    const old = existing.get(email) || {};
+    const role = ALLOWED_ROLES.includes(source.role) ? source.role : "Viewer";
+    imported.push({
+      email,
+      name: String(source.name || old.name || ""),
+      role: old.active === false ? old.role : role,
+      active: old.active === false ? false : true,
+      isPrimary: email === PRIMARY_ADMIN_EMAIL || source.isPrimary === true,
+      addedAt: String(source.addedAt || old.addedAt || ""),
+      updatedAt: new Date().toISOString(),
+      passwordHash: String(source.passwordHash || old.passwordHash || "")
+    });
+  }
+  const importedEmails = new Set(imported.map(user => user.email));
+  registry.users = [
+    ...registry.users.filter(user => !importedEmails.has(user.email)),
+    ...imported
+  ];
+  await writeRegistry(env, registry);
+  return json({ ok: true, imported: imported.length, message: "Approved users were migrated to the Worker registry." });
 }
 
 async function changePassword(request, env) {
