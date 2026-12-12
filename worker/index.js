@@ -183,7 +183,7 @@ async function changePassword(request, env) {
   const isAdmin = actor.role === "Admin" || actor.email === PRIMARY_ADMIN_EMAIL;
   if (email !== actor.email && !isAdmin) throw httpError(403, "Not allowed.");
   const password = String(body.password || "");
-  if (password.length < 10) return json({ ok: false, error: "Password must be at least 10 characters." }, 400);
+  if (password.length < 6) return json({ ok: false, error: "Password must be at least 6 characters." }, 400);
   const registry = await readRegistry(env);
   const account = registry.users.find(u => u.email === email && u.active);
   if (!account) return json({ ok: false, error: "User not found in the GitHub registry." }, 404);
