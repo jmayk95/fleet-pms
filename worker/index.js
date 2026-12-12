@@ -3,6 +3,7 @@ const USERS_PATH = "data/users.json";
 const SESSION_SECONDS = 8 * 60 * 60;
 const GOOGLE_CLIENT_ID = "954871908507-5c8bsu3utp8hi3kr15lr8hk9spgdjp3f.apps.googleusercontent.com";
 const PRIMARY_ADMIN_EMAIL = "jguardian@nrdev.ph";
+const SHEETS_API_PATH = "/api/sheets";
 const ALLOWED_ROLES = ["Admin", "Fleet manager", "Service coordinator", "Viewer"];
 
 export default {
@@ -22,6 +23,7 @@ export default {
 
 async function routeApi(request, env, url) {
   const path = url.pathname;
+  if (path === SHEETS_API_PATH && (request.method === "GET" || request.method === "POST")) return proxySheetsRequest(request, env, url);
   if (request.method === "POST" && path === "/api/auth/google") return googleLogin(request, env);
   if (request.method === "POST" && path === "/api/auth/login") return passwordLogin(request, env);
   if (path === "/api/auth/logout" && request.method === "POST") return json({ ok: true });
@@ -42,6 +44,36 @@ async function routeApi(request, env, url) {
   if (path === "/api/users" && request.method === "DELETE") return removeUser(request, env);
   if (path === "/api/users/password" && request.method === "POST") return changePassword(request, env);
   return json({ ok: false, error: "Not found." }, 404);
+}
+
+async function proxySheetsRequest(request, env, url) {
+  const user = await requireUser(request, env);
+  if (!env.SHEETS_API_URL || !env.WORKER_SHARED_SECRET) throw httpError(503, "The secure Sheets connection is not configured yet.");
+  const target = new URL(env.SHEETS_API_URL);
+  if (request.method === "GET") {
+    const params = new URLSearchParams(url.search);
+    params.delete("sessionToken");
+    params.set("workerKey", env.WORKER_SHARED_SECRET);
+    params.set("actorEmail", user.email);
+    params.set("actorRole", user.role || "Viewer");
+    target.search = params.toString();
+    const upstream = await fetch(target.toString(), { method: "GET", redirect: "follow" });
+    return relaySheetsResponse(upstream);
+  }
+  const body = await readBody(request);
+  delete body.sessionToken;
+  body.workerKey = env.WORKER_SHARED_SECRET;
+  body.actorEmail = user.email;
+  body.actorRole = user.role || "Viewer";
+  const upstream = await fetch(target.toString(), { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), redirect: "follow" });
+  return relaySheetsResponse(upstream);
+}
+
+async function relaySheetsResponse(upstream) {
+  const textBody = await upstream.text();
+  let payload;
+  try { payload = JSON.parse(textBody); } catch { throw httpError(502, "The Sheets service returned an invalid response."); }
+  return json(payload, upstream.ok ? 200 : upstream.status);
 }
 
 async function googleLogin(request, env) {
