@@ -537,6 +537,110 @@ function doPost(e) {
   }
 }
 
+
+/* ============================================================
+   GITHUB USER REGISTRY
+   GitHub stores account metadata only. Password hashes remain in
+   the protected Google Sheets Users sheet.
+   ============================================================ */
+const GITHUB_USERS_PATH = 'data/users.json';
+
+function githubRegistryRequest_(method, payload) {
+  const props = PropertiesService.getScriptProperties();
+  const token = props.getProperty('GITHUB_TOKEN');
+  const owner = props.getProperty('GITHUB_REPO_OWNER');
+  const repo = props.getProperty('GITHUB_REPO_NAME');
+  if (!token || !owner || !repo) throw new Error('GitHub registry is not configured. Check Script Properties.');
+
+  const url = 'https://api.github.com/repos/' + encodeURIComponent(owner) + '/' +
+    encodeURIComponent(repo) + '/contents/' + GITHUB_USERS_PATH;
+  const options = {
+    method: method,
+    headers: {
+      Authorization: 'Bearer ' + token,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    },
+    muteHttpExceptions: true
+  };
+  if (payload) {
+    options.contentType = 'application/json';
+    options.payload = JSON.stringify(payload);
+  }
+  const response = UrlFetchApp.fetch(url, options);
+  const code = response.getResponseCode();
+  const body = response.getContentText() || '{}';
+  if (code < 200 || code >= 300) {
+    console.error('GitHub registry request failed. HTTP ' + code + '.');
+    throw new Error('Could not access the GitHub user registry (HTTP ' + code + ').');
+  }
+  return JSON.parse(body);
+}
+
+function getGitHubUserRegistry_() {
+  const file = githubRegistryRequest_('get');
+  if (!file.content || !file.sha) throw new Error('GitHub users.json is empty or unavailable.');
+  const encoded = String(file.content).replace(/\s/g, '');
+  const decoded = Utilities.newBlob(Utilities.base64Decode(encoded)).getDataAsString('UTF-8');
+  const parsed = JSON.parse(decoded);
+  if (!parsed || !Array.isArray(parsed.users)) throw new Error('GitHub users.json must contain a users array.');
+  const users = parsed.users.map(function (u) {
+    const email = String(u.email || '').trim().toLowerCase();
+    const role = String(u.role || 'Viewer').trim();
+    return {
+      email: email,
+      name: String(u.name || ''),
+      role: ALLOWED_ROLES.indexOf(role) !== -1 ? role : 'Viewer',
+      active: u.active === true,
+      isPrimary: u.isPrimary === true,
+      addedAt: String(u.addedAt || u.createdAt || '')
+    };
+  }).filter(function (u) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u.email); });
+  return { users: users, sha: file.sha };
+}
+
+function saveGitHubUserRegistry_(users, sha) {
+  const props = PropertiesService.getScriptProperties();
+  const owner = props.getProperty('GITHUB_REPO_OWNER');
+  const repo = props.getProperty('GITHUB_REPO_NAME');
+  const token = props.getProperty('GITHUB_TOKEN');
+  if (!token || !owner || !repo || !sha) throw new Error('GitHub registry is not configured correctly.');
+
+  const content = JSON.stringify({ users: users }, null, 2) + '\n';
+  const encoded = Utilities.base64Encode(Utilities.newBlob(content, 'application/json').getBytes());
+  const url = 'https://api.github.com/repos/' + encodeURIComponent(owner) + '/' +
+    encodeURIComponent(repo) + '/contents/' + GITHUB_USERS_PATH;
+  const response = UrlFetchApp.fetch(url, {
+    method: 'put',
+    contentType: 'application/json',
+    headers: {
+      Authorization: 'Bearer ' + token,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    },
+    payload: JSON.stringify({
+      message: 'Manage Fleet PMS user access',
+      content: encoded,
+      sha: sha,
+      branch: 'main'
+    }),
+    muteHttpExceptions: true
+  });
+  const code = response.getResponseCode();
+  if (code < 200 || code >= 300) {
+    console.error('GitHub registry update failed. HTTP ' + code + '.');
+    throw new Error('Could not save the GitHub user registry (HTTP ' + code + ').');
+  }
+  return JSON.parse(response.getContentText() || '{}');
+}
+
+function getActiveGitHubUser_(email) {
+  const needle = String(email || '').trim().toLowerCase();
+  const registry = getGitHubUserRegistry_();
+  return registry.users.find(function (u) { return u.email === needle && u.active; }) || null;
+}
+
+
 /* ============================================================
    USER HELPERS
    ============================================================ */
@@ -550,16 +654,10 @@ function isKnownUser(email) {
   const cached = cache.get(cacheKey);
   if (cached !== null) return cached === '1';
 
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(USERS_SHEET);
-  if (!sheet) { cache.put(cacheKey, '0', 60); return false; }
-  const headers = getUserHeaders();
-  const emailCol = headers.indexOf('email') + 1;
-  if (emailCol < 1) { cache.put(cacheKey, '0', 60); return false; }
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 3) { cache.put(cacheKey, '0', 60); return false; }
-  const rows = sheet.getRange(3, emailCol, lastRow - 2, 1).getValues();
-  const found = rows.some(function (r) { return String(r[0] || '').trim().toLowerCase() === needle; });
-  cache.put(cacheKey, found ? '1' : '0', 60);
+  let found = false;
+  try { found = !!getActiveGitHubUser_(needle); }
+  catch (err) { console.error('GitHub access check failed: ' + String(err)); }
+  cache.put(cacheKey, found ? '1' : '0', 30);
   return found;
 }
 
@@ -573,25 +671,13 @@ function isAdminEmail(email) {
   const cached = cache.get(cacheKey);
   if (cached !== null) return cached === '1';
 
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(USERS_SHEET);
-  if (!sheet) { cache.put(cacheKey, '0', 60); return false; }
-  const headers = getUserHeaders();
-  const emailCol = headers.indexOf('email') + 1;
-  const roleCol = headers.indexOf('role') + 1;
-  if (emailCol < 1 || roleCol < 1) { cache.put(cacheKey, '0', 60); return false; }
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 3) { cache.put(cacheKey, '0', 60); return false; }
-  const rows = sheet.getRange(3, 1, lastRow - 2, headers.length).getValues();
-  let isAdmin = false;
-  for (let i = 0; i < rows.length; i++) {
-    const rowEmail = String(rows[i][emailCol - 1] || '').trim().toLowerCase();
-    if (rowEmail === needle) {
-      isAdmin = String(rows[i][roleCol - 1] || '').trim() === 'Admin';
-      break;
-    }
-  }
-  cache.put(cacheKey, isAdmin ? '1' : '0', 60);
-  return isAdmin;
+  let admin = false;
+  try {
+    const account = getActiveGitHubUser_(needle);
+    admin = !!account && account.role === 'Admin';
+  } catch (err) { console.error('GitHub role check failed: ' + String(err)); }
+  cache.put(cacheKey, admin ? '1' : '0', 30);
+  return admin;
 }
 
 function invalidateUserCaches(email) {
@@ -610,36 +696,59 @@ function invalidateUserCaches(email) {
 const USER_SAFE_FIELDS = ['email', 'role', 'isPrimary', 'addedAt'];
 
 function readUsers() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(USERS_SHEET);
-  if (!sheet) return [];
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 3) return [];
-  const headers = getUserHeaders();
-  const rows = sheet.getRange(3, 1, lastRow - 2, headers.length).getValues();
-  return rows.filter(function (row) { return row[0]; }).map(function (row) {
-    const obj = {};
-    headers.forEach(function (h, i) {
-      if (USER_SAFE_FIELDS.indexOf(h) !== -1) {
-        if (h === 'isPrimary') obj[h] = String(row[i] == null ? '' : row[i]).toUpperCase() === 'TRUE';
-        else obj[h] = String(row[i] == null ? '' : row[i]);
-      }
-    });
-    return obj;
+  return readUsersInternal().map(function (u) {
+    return {
+      email: u.email,
+      role: u.role || 'Viewer',
+      isPrimary: u.isPrimary === true || String(u.isPrimary).toUpperCase() === 'TRUE',
+      addedAt: u.addedAt || ''
+    };
   });
 }
 
 function readUsersInternal() {
+  ensureUsersSheet();
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(USERS_SHEET);
-  if (!sheet) return [];
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 3) return [];
   const headers = getUserHeaders();
-  const rows = sheet.getRange(3, 1, lastRow - 2, headers.length).getValues();
-  return rows.filter(function (row) { return row[0]; }).map(function (row) {
-    const obj = {};
-    headers.forEach(function (h, i) { obj[h] = String(row[i] == null ? '' : row[i]); });
-    return obj;
+  const lastRow = sheet.getLastRow();
+  const sheetUsers = {};
+  if (lastRow >= 3) {
+    const rows = sheet.getRange(3, 1, lastRow - 2, headers.length).getValues();
+    rows.forEach(function (row) {
+      const email = String(row[headers.indexOf('email')] || '').trim().toLowerCase();
+      if (!email) return;
+      const obj = {};
+      headers.forEach(function (h, i) { obj[h] = String(row[i] == null ? '' : row[i]); });
+      sheetUsers[email] = obj;
+    });
+  }
+
+  const registry = getGitHubUserRegistry_();
+  const merged = registry.users.filter(function (u) { return u.active; }).map(function (u) {
+    const sheetUser = sheetUsers[u.email] || {};
+    return {
+      email: u.email,
+      name: u.name || '',
+      password: sheetUser.password || '',
+      role: u.role,
+      isPrimary: u.isPrimary ? 'TRUE' : 'FALSE',
+      addedAt: u.addedAt || sheetUser.addedAt || ''
+    };
   });
+
+  // The primary administrator remains available even before being added to the GitHub registry.
+  if (!merged.some(function (u) { return u.email === PRIMARY_ADMIN_EMAIL; })) {
+    const primary = sheetUsers[PRIMARY_ADMIN_EMAIL] || {};
+    merged.unshift({
+      email: PRIMARY_ADMIN_EMAIL,
+      name: 'Primary Admin',
+      password: primary.password || '',
+      role: 'Admin',
+      isPrimary: 'TRUE',
+      addedAt: primary.addedAt || ''
+    });
+  }
+  return merged;
 }
 
 function findUserRow(email) {
@@ -691,40 +800,47 @@ function ensurePrimaryAdmin() {
 }
 
 function addUser(user) {
-  if (!user) return { ok: false, error: 'Missing user' };
-  if (!user.email) return { ok: false, error: 'Missing user.email' };
-  if (!user.password) return { ok: false, error: 'Missing user.password' };
-  if (String(user.password).length < 6) return { ok: false, error: 'Password must be at least 6 characters' };
+  if (!user || !user.email) return { ok: false, error: 'Missing user email.' };
+  if (!user.password || String(user.password).length < 6) return { ok: false, error: 'Password must be at least 6 characters.' };
 
   const email = String(user.email).trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { ok: false, error: 'Invalid email address.' };
-  }
-
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'Invalid email address.' };
   const role = user.role || 'Viewer';
-  if (ALLOWED_ROLES.indexOf(role) === -1) {
-    return { ok: false, error: 'Invalid role: ' + role };
+  if (ALLOWED_ROLES.indexOf(role) === -1) return { ok: false, error: 'Invalid role: ' + role };
+  if (email === PRIMARY_ADMIN_EMAIL) return { ok: false, error: 'The primary admin already exists.' };
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    ensurePrimaryAdmin();
+    const registry = getGitHubUserRegistry_();
+    if (registry.users.some(function (u) { return u.email === email; })) {
+      return { ok: false, error: 'This email is already on the access list.' };
+    }
+
+    const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'MMM d, yyyy');
+    const nextUsers = registry.users.concat([{
+      email: email,
+      name: String(user.name || ''),
+      role: role,
+      active: true,
+      isPrimary: false,
+      addedAt: today,
+      updatedAt: new Date().toISOString()
+    }]);
+    saveGitHubUserRegistry_(nextUsers, registry.sha);
+
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(USERS_SHEET);
+    sheet.appendRow([email, hashPassword(user.password), role, 'FALSE', today]);
+    invalidateUserCaches(email);
+    logAudit(user._actorEmail || '', 'addUser', email, 'Role: ' + role);
+    return { ok: true };
+  } catch (err) {
+    console.error('addUser failed: ' + String(err));
+    return { ok: false, error: String(err.message || err) };
+  } finally {
+    lock.releaseLock();
   }
-
-  ensurePrimaryAdmin();
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(USERS_SHEET);
-
-  if (findUserRow(email) !== -1) {
-    return { ok: false, error: 'This email is already on the access list.' };
-  }
-
-  const today = new Date();
-  sheet.appendRow([
-    email,
-    hashPassword(user.password),
-    role,
-    'FALSE',
-    Utilities.formatDate(today, Session.getScriptTimeZone(), 'MMM d, yyyy')
-  ]);
-
-  invalidateUserCaches(email);
-  logAudit(user._actorEmail || '', 'addUser', email, 'Role: ' + role);
-  return { ok: true };
 }
 
 function removeUser(email, actorEmail) {
@@ -732,14 +848,27 @@ function removeUser(email, actorEmail) {
   const needle = String(email).trim().toLowerCase();
   if (needle === PRIMARY_ADMIN_EMAIL) return { ok: false, error: 'The primary admin cannot be removed.' };
 
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(USERS_SHEET);
-  const row = findUserRow(needle);
-  if (row === -1) return { ok: false, error: 'User not found.' };
-  sheet.deleteRow(row);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const registry = getGitHubUserRegistry_();
+    const exists = registry.users.some(function (u) { return u.email === needle; });
+    if (!exists) return { ok: false, error: 'User not found.' };
+    const nextUsers = registry.users.filter(function (u) { return u.email !== needle; });
+    saveGitHubUserRegistry_(nextUsers, registry.sha);
 
-  invalidateUserCaches(needle);
-  logAudit(actorEmail || '', 'removeUser', needle, 'User removed from access list');
-  return { ok: true };
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(USERS_SHEET);
+    const row = findUserRow(needle);
+    if (row !== -1) sheet.deleteRow(row);
+    invalidateUserCaches(needle);
+    logAudit(actorEmail || '', 'removeUser', needle, 'User removed from GitHub access registry');
+    return { ok: true };
+  } catch (err) {
+    console.error('removeUser failed: ' + String(err));
+    return { ok: false, error: String(err.message || err) };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function resetPassword(email, password, actorEmail) {
