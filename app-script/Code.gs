@@ -655,8 +655,16 @@ function isKnownUser(email) {
   if (cached !== null) return cached === '1';
 
   let found = false;
-  try { found = !!getActiveGitHubUser_(needle); }
-  catch (err) { console.error('GitHub access check failed: ' + String(err)); }
+  try {
+    const registry = getGitHubUserRegistry_();
+    const record = registry.users.find(function (u) { return u.email === needle; });
+    // An explicit inactive GitHub record overrides any legacy Sheets entry.
+    found = record ? record.active === true : findUserRow(needle) !== -1;
+  } catch (err) {
+    console.error('GitHub access check failed: ' + String(err));
+    // Keep existing approved Sheets users working if GitHub is temporarily unavailable.
+    found = findUserRow(needle) !== -1;
+  }
   cache.put(cacheKey, found ? '1' : '0', 30);
   return found;
 }
@@ -673,9 +681,28 @@ function isAdminEmail(email) {
 
   let admin = false;
   try {
-    const account = getActiveGitHubUser_(needle);
-    admin = !!account && account.role === 'Admin';
-  } catch (err) { console.error('GitHub role check failed: ' + String(err)); }
+    const registry = getGitHubUserRegistry_();
+    const record = registry.users.find(function (u) { return u.email === needle; });
+    if (record) admin = record.active === true && record.role === 'Admin';
+    else {
+      const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(USERS_SHEET);
+      const row = findUserRow(needle);
+      if (sheet && row !== -1) {
+        const headers = getUserHeaders();
+        const roleCol = headers.indexOf('role') + 1;
+        admin = roleCol > 0 && String(sheet.getRange(row, roleCol).getValue()).trim() === 'Admin';
+      }
+    }
+  } catch (err) {
+    console.error('GitHub role check failed: ' + String(err));
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(USERS_SHEET);
+    const row = findUserRow(needle);
+    if (sheet && row !== -1) {
+      const headers = getUserHeaders();
+      const roleCol = headers.indexOf('role') + 1;
+      admin = roleCol > 0 && String(sheet.getRange(row, roleCol).getValue()).trim() === 'Admin';
+    }
+  }
   cache.put(cacheKey, admin ? '1' : '0', 30);
   return admin;
 }
@@ -724,6 +751,8 @@ function readUsersInternal() {
   }
 
   const registry = getGitHubUserRegistry_();
+  const registryByEmail = {};
+  registry.users.forEach(function (u) { registryByEmail[u.email] = u; });
   const merged = registry.users.filter(function (u) { return u.active; }).map(function (u) {
     const sheetUser = sheetUsers[u.email] || {};
     return {
@@ -736,7 +765,20 @@ function readUsersInternal() {
     };
   });
 
-  // The primary administrator remains available even before being added to the GitHub registry.
+  // Preserve existing Sheets accounts during the transition without publishing their details.
+  Object.keys(sheetUsers).forEach(function (email) {
+    if (registryByEmail[email]) return; // An inactive registry entry must remain disabled.
+    const legacy = sheetUsers[email];
+    merged.push({
+      email: email,
+      name: '',
+      password: legacy.password || '',
+      role: legacy.role || 'Viewer',
+      isPrimary: String(legacy.isPrimary).toUpperCase() === 'TRUE' ? 'TRUE' : 'FALSE',
+      addedAt: legacy.addedAt || ''
+    });
+  });
+
   if (!merged.some(function (u) { return u.email === PRIMARY_ADMIN_EMAIL; })) {
     const primary = sheetUsers[PRIMARY_ADMIN_EMAIL] || {};
     merged.unshift({
@@ -814,7 +856,7 @@ function addUser(user) {
   try {
     ensurePrimaryAdmin();
     const registry = getGitHubUserRegistry_();
-    if (registry.users.some(function (u) { return u.email === email; })) {
+    if (registry.users.some(function (u) { return u.email === email; }) || findUserRow(email) !== -1) {
       return { ok: false, error: 'This email is already on the access list.' };
     }
 
@@ -853,9 +895,12 @@ function removeUser(email, actorEmail) {
   try {
     const registry = getGitHubUserRegistry_();
     const exists = registry.users.some(function (u) { return u.email === needle; });
-    if (!exists) return { ok: false, error: 'User not found.' };
-    const nextUsers = registry.users.filter(function (u) { return u.email !== needle; });
-    saveGitHubUserRegistry_(nextUsers, registry.sha);
+    const row = findUserRow(needle);
+    if (!exists && row === -1) return { ok: false, error: 'User not found.' };
+    if (exists) {
+      const nextUsers = registry.users.filter(function (u) { return u.email !== needle; });
+      saveGitHubUserRegistry_(nextUsers, registry.sha);
+    }
 
     const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(USERS_SHEET);
     const row = findUserRow(needle);
