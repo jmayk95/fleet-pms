@@ -1,13 +1,3 @@
 {
-  "users": [
-    {
-      "email": "fleet-test@example.invalid",
-      "name": "",
-      "role": "Viewer",
-      "active": true,
-      "isPrimary": false,
-      "addedAt": "Dec 12, 2026",
-      "updatedAt": "2026-12-12T07:48:02.328Z"
-    }
-  ]
+  "users": []
 }
