@@ -3,6 +3,7 @@ const USERS_PATH = "data/users.json";
 const SESSION_SECONDS = 8 * 60 * 60;
 const GOOGLE_CLIENT_ID = "954871908507-5c8bsu3utp8hi3kr15lr8hk9spgdjp3f.apps.googleusercontent.com";
 const PRIMARY_ADMIN_EMAIL = "jguardian@nrdev.ph";
+const ALLOWED_ROLES = ["Admin", "Fleet manager", "Service coordinator", "Viewer"];
 
 export default {
   async fetch(request, env) {
@@ -76,6 +77,12 @@ async function passwordLogin(request, env) {
   if (!account || !account.passwordHash || !(await verifyPassword(password, account.passwordHash))) {
     return json({ ok: false, error: "Incorrect email or password." }, 401);
   }
+  // Upgrade legacy Apps Script SHA-256 hashes to PBKDF2 after a successful login.
+  if (String(account.passwordHash).startsWith("sha256$")) {
+    account.passwordHash = await hashPassword(password);
+    account.updatedAt = new Date().toISOString();
+    await writeRegistry(env, registry);
+  }
   return issueSession(account, env);
 }
 
@@ -114,8 +121,8 @@ async function addUser(request, env) {
   const password = String(body.password || "");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ ok: false, error: "Enter a valid email address." }, 400);
   if (email === PRIMARY_ADMIN_EMAIL) return json({ ok: false, error: "The primary admin already exists." }, 400);
-  if (!["Admin", "Viewer"].includes(role)) return json({ ok: false, error: "Invalid role." }, 400);
-  if (password.length < 10) return json({ ok: false, error: "Password must be at least 10 characters." }, 400);
+  if (!ALLOWED_ROLES.includes(role)) return json({ ok: false, error: "Invalid role." }, 400);
+  if (password.length < 6) return json({ ok: false, error: "Password must be at least 6 characters." }, 400);
   const registry = await readRegistry(env);
   if (registry.users.some(u => u.email === email)) return json({ ok: false, error: "This email is already registered." }, 409);
   const now = new Date().toISOString();
@@ -189,7 +196,7 @@ function normalizeUser(user) {
   return {
     email: String(user.email || "").trim().toLowerCase(),
     name: String(user.name || ""),
-    role: user.role === "Admin" ? "Admin" : "Viewer",
+    role: ALLOWED_ROLES.includes(user.role) ? user.role : "Viewer",
     active: user.active === true,
     isPrimary: user.isPrimary === true,
     addedAt: String(user.addedAt || ""),
@@ -211,7 +218,16 @@ async function hashPassword(password) {
 
 async function verifyPassword(password, stored) {
   try {
-    const parts = String(stored).split("$");
+    const value = String(stored);
+    // Legacy Apps Script format: sha256$<UUID salt>$<hex digest of salt + password>.
+    if (value.startsWith("sha256$")) {
+      const legacy = value.split("$");
+      if (legacy.length !== 3 || !legacy[1] || !/^[a-f0-9]{64}$/i.test(legacy[2])) return false;
+      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(legacy[1] + String(password))));
+      const hex = Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");
+      return constantTimeEqual(new TextEncoder().encode(hex.toLowerCase()), new TextEncoder().encode(legacy[2].toLowerCase()));
+    }
+    const parts = value.split("$");
     if (parts.length !== 4 || parts[0] !== "pbkdf2_sha256") return false;
     const iterations = Number(parts[1]);
     if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000) return false;
