@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0f172a" />
   <title>Fleetline | Fleet Operations</title>
 
+  <script src="https://accounts.google.com/gsi/client" async defer onload="window.initializeFleetGoogleSignIn && window.initializeFleetGoogleSignIn()"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
@@ -106,8 +107,13 @@
 
           <button type="submit" class="login-btn" id="login-submit">
             <i class="fa-solid fa-arrow-right-to-bracket"></i>
-            <span>Sign in</span>
+            <span>Sign in with password</span>
           </button>
+
+          <div class="login-divider" aria-hidden="true"><span>OR CONTINUE WITH</span></div>
+          <div class="google-signin-wrap">
+            <div id="google-signin-button"></div>
+          </div>
 
           <div class="login-hint">
             <strong>Allowlist only.</strong> Only emails added in <em>Settings → User access</em> by an admin can sign in. Contact your admin if you need access.
