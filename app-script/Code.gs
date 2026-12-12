@@ -420,10 +420,26 @@ function clearPmsIfOutOfService(rowIndex, vehicleObj, headers, sheet) {
 /* ============================================================
    ROUTES
    ============================================================ */
+function getWorkerActor_(payload) {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const expected = String(props.getProperty("WORKER_SHARED_SECRET") || "");
+    const supplied = String(payload && payload.workerKey || "");
+    const email = String(payload && payload.actorEmail || "").trim().toLowerCase();
+    if (!expected || !supplied || supplied !== expected) return null;
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return null;
+    return email;
+  } catch (err) {
+    console.error("Worker authentication check failed: " + String(err));
+    return null;
+  }
+}
+
 function doGet(e) {
   try {
     const params = e.parameter || {};
-    const sessionEmail = validateSession(params.sessionToken);
+    const workerActor = getWorkerActor_(params);
+    const sessionEmail = workerActor || validateSession(params.sessionToken);
     if (!sessionEmail) {
       return jsonResponse({ ok: false, error: 'Session expired. Please sign in again.', code: 'SESSION_EXPIRED' });
     }
@@ -485,11 +501,36 @@ function doPost(e) {
       return jsonResponse({ ok: true });
     }
 
-    const sessionEmail = validateSession(body.sessionToken);
+    const workerActor = getWorkerActor_(body);
+    const sessionEmail = workerActor || validateSession(body.sessionToken);
     if (!sessionEmail) {
       return jsonResponse({ ok: false, error: 'Session expired. Please sign in again.', code: 'SESSION_EXPIRED' });
     }
     const actorEmail = sessionEmail;
+
+    // Worker-authenticated reads are forwarded as POST so the shared key stays out of URLs.
+    if (workerActor) {
+      const readAction = body.action;
+      const adminOnly = { users: 1, auditLog: 1, deletedVehicles: 1 };
+      if (adminOnly[readAction] && !isAdminEmail(actorEmail)) return jsonResponse({ ok: false, error: 'Admin role required.' });
+      if (readAction === 'vehicles') return jsonResponse({ ok: true, vehicles: readVehicles() });
+      if (readAction === 'users') return jsonResponse({ ok: true, users: readUsers() });
+      if (readAction === 'history') return jsonResponse({ ok: true, history: readHistory() });
+      if (readAction === 'serviceLog') return jsonResponse({ ok: true, entries: readServiceLog() });
+      if (readAction === 'deletedVehicles') return jsonResponse({ ok: true, vehicles: readDeletedVehicles() });
+      if (readAction === 'auditLog') return jsonResponse({ ok: true, entries: readAuditLog(200) });
+      if (readAction === 'partsList') {
+        const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('PartsList');
+        if (!sheet) return jsonResponse({ ok: false, error: 'PartsList sheet not found.' });
+        const data = sheet.getDataRange().getValues();
+        const parts = data.slice(1).map(function (row) {
+          return { itemCode: String(row[0]).trim(), description: String(row[1]).trim() };
+        }).filter(function (part) { return part.itemCode !== ''; });
+        return jsonResponse({ ok: true, parts: parts });
+      }
+      if (readAction === 'getNextPms') return jsonResponse(getNextPms());
+      if (readAction === 'holidays') return jsonResponse(getPhilippineHolidays(body.year));
+    }
 
     switch (body.action) {
       case 'add':
